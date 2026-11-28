@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UM WaterWatch</string>
+    <string name="nav_map">Peta</string>
+    <string name="nav_log">Catat</string>
+    <string name="nav_events">Acara</string>
+    <string name="nav_me">Saya</string>
+    <string name="map_title">Peta</string>
+    <string name="map_message">Tapak pemerhatian air akan dipaparkan di sini.</string>
+    <string name="observation_title">Catat pemerhatian</string>
+    <string name="observation_message">Pemerhatian kualiti air akan dihantar dari skrin ini.</string>
+    <string name="events_title">Acara</string>
+    <string name="events_message">Acara alam sekitar akan disenaraikan di sini.</string>
+    <string name="profile_title">Aktiviti saya</string>
+    <string name="profile_message">Pemerhatian dan laporan anda akan dipaparkan di sini.</string>
+</resources>
