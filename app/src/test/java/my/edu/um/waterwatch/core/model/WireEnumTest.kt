@@ -47,6 +47,13 @@ class WireEnumTest {
         assertEquals(listOf("member", "steward", "admin"), UserRole.entries.map { it.wire })
         assertEquals(listOf("lake", "stream"), WaterBodyType.entries.map { it.wire })
         assertEquals(listOf("none", "some", "alot"), LitterLevel.entries.map { it.wire })
+        // Agreed 2026-12-13 to match the observation form's tiles.
+        assertEquals(listOf("clear", "brown", "green", "grey"), WaterColour.entries.map { it.wire })
+        assertEquals(listOf("clear", "cloudy", "murky"), WaterClarity.entries.map { it.wire })
+        assertEquals(
+            listOf("none", "earthy", "sewage", "chemical"),
+            WaterSmell.entries.map { it.wire },
+        )
         assertEquals(
             listOf("new", "assigned", "in_progress", "resolved"),
             IncidentStatus.entries.map { it.wire },
@@ -57,7 +64,7 @@ class WireEnumTest {
             SiteCondition.entries.map { it.wire },
         )
         assertEquals(
-            listOf("bird", "monitor_lizard", "turtle", "fish", "other"),
+            listOf("bird", "fish", "turtle", "frog", "lizard", "snake", "insect", "mammal", "other"),
             Species.entries.map { it.wire },
         )
         assertEquals(
@@ -90,9 +97,12 @@ class WireEnumTest {
     @Test
     fun conditionInputs_markTheAnswersThatCountTowardWatch() {
         assertEquals(
-            setOf(WaterColour.GREY_BLACK, WaterColour.OTHER),
+            setOf(WaterColour.GREY),
             WaterColour.entries.filter { it.unusual }.toSet(),
         )
-        assertEquals(setOf(WaterSmell.BAD), WaterSmell.entries.filter { it.bad }.toSet())
+        assertEquals(
+            setOf(WaterSmell.SEWAGE, WaterSmell.CHEMICAL),
+            WaterSmell.entries.filter { it.bad }.toSet(),
+        )
     }
 }
