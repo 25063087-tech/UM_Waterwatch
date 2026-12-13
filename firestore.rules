@@ -1,0 +1,425 @@
+rules_version = '2';
+
+// UM WaterWatch security rules for Firestore schema v1 (docs/firestore-schema.md).
+// DRAFT by Track 6 for Track 2 to review; Track 2 owns the rules.
+// Tests: tools/rules-test (npm test runs them against the emulator).
+//
+// Roles come from the `role` custom claim set by the setRole function. A user with
+// no claim is a member. The Admin SDK (seed script, Cloud Functions) skips these rules.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Who is asking ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myUid() {
+      return request.auth.uid;
+    }
+
+    // FR1.1: SiswaMail (siswa.um.edu.my) or UMMail (um.edu.my).
+    function hasUmEmail() {
+      return signedIn()
+        && request.auth.token.get('email', '').lower().matches('.*@(siswa[.])?um[.]edu[.]my');
+    }
+
+    // Writing data needs a verified UM email (TC-12).
+    function isMember() {
+      return hasUmEmail() && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function role() {
+      return request.auth.token.get('role', 'member');
+    }
+
+    function isSteward() {
+      return isMember() && role() in ['steward', 'admin'];
+    }
+
+    function isAdmin() {
+      return isMember() && role() == 'admin';
+    }
+
+    // ---------- Field checks ----------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Every key present, no extra keys: the codecs write optional fields as explicit null.
+    function hasExactly(keys) {
+      return incoming().keys().hasAll(keys) && incoming().keys().hasOnly(keys);
+    }
+
+    function isOptionalString(value, maxLength) {
+      return value == null || (value is string && value.size() <= maxLength);
+    }
+
+    function isPosition(lat, lng) {
+      return lat is number && lng is number
+        && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    function isOptionalInRange(value, low, high) {
+      return value == null || (value is number && value >= low && value <= high);
+    }
+
+    // Offline records can arrive days later, but a device clock should not be far ahead.
+    function isDeviceTime(value) {
+      return value is timestamp && value <= request.time + duration.value(1, 'h');
+    }
+
+    // createdAt must be FieldValue.serverTimestamp(); the app never writes demo data.
+    function isNewRecord() {
+      return incoming().createdAt == request.time && incoming().demo == false;
+    }
+
+    function siteExists(siteId) {
+      return siteId is string && exists(/databases/$(database)/documents/sites/$(siteId));
+    }
+
+    // The owner may attach the photo once its queued upload finishes.
+    function isOwnerAddingPhoto(ownerField) {
+      return isMember()
+        && resource.data[ownerField] == myUid()
+        && resource.data.photoUrl == null
+        && changedKeys().hasOnly(['photoUrl'])
+        && incoming().photoUrl is string;
+    }
+
+    // ---------- users/{uid} ----------
+
+    match /users/{userId} {
+      allow read: if signedIn() && (myUid() == userId || isAdmin());
+
+      // Created at sign-up, before the email is verified. Always as a member.
+      allow create: if hasUmEmail() && myUid() == userId
+        && hasExactly(['name', 'email', 'role', 'language', 'fcmToken', 'createdAt', 'demo'])
+        && incoming().name is string && incoming().name.size() <= 100
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'member'
+        && incoming().language in ['en', 'ms']
+        && isOptionalString(incoming().fcmToken, 4096)
+        && isNewRecord();
+
+      // Only the setRole function (Admin SDK) changes role.
+      allow update: if hasUmEmail() && myUid() == userId
+        && changedKeys().hasOnly(['name', 'language', 'fcmToken'])
+        && incoming().name is string && incoming().name.size() <= 100
+        && incoming().language in ['en', 'ms']
+        && isOptionalString(incoming().fcmToken, 4096);
+
+      allow delete: if false;
+    }
+
+    // ---------- waterBodies/{id} ----------
+
+    match /waterBodies/{waterBodyId} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && incoming().keys().hasOnly(['name', 'type', 'outline', 'demo'])
+        && incoming().name is string && incoming().name.size() > 0
+        && incoming().type in ['lake', 'stream']
+        && incoming().get('outline', []) is list;
+    }
+
+    // ---------- sites/{siteId} ----------
+
+    function siteEditableFields() {
+      return ['name', 'waterBodyId', 'lat', 'lng', 'description', 'active', 'demo'];
+    }
+
+    function isValidSite() {
+      return incoming().name is string && incoming().name.size() > 0
+        && incoming().waterBodyId is string
+        && exists(/databases/$(database)/documents/waterBodies/$(incoming().waterBodyId))
+        && isPosition(incoming().lat, incoming().lng)
+        && incoming().get('description', '') is string
+        && incoming().get('active', true) is bool
+        && incoming().get('demo', false) is bool;
+    }
+
+    match /sites/{siteId} {
+      allow read: if signedIn();
+
+      // FR6.1. The condition fields belong to the condition function.
+      allow create: if isAdmin()
+        && incoming().keys().hasOnly(siteEditableFields())
+        && incoming().keys().hasAll(['name', 'waterBodyId', 'lat', 'lng'])
+        && isValidSite();
+      allow update: if isAdmin()
+        && changedKeys().hasOnly(siteEditableFields())
+        && isValidSite();
+
+      // Retire a site with active = false instead.
+      allow delete: if false;
+    }
+
+    // ---------- observations/{id} ----------
+
+    function isValidNewObservation() {
+      let d = incoming();
+      return hasExactly(['siteId', 'uid', 'colour', 'clarity', 'smell', 'litter', 'film',
+          'algae', 'deadFish', 'photoUrl', 'note', 'lat', 'lng', 'distanceFromSiteM',
+          'offSiteFlag', 'createdAt', 'deviceTime', 'flagged', 'flagReason', 'demo'])
+        && d.uid == myUid()
+        && siteExists(d.siteId)
+        && d.colour in ['clear', 'green', 'brown', 'grey_black', 'other']
+        && d.clarity in ['clear', 'slightly_murky', 'murky']
+        && d.smell in ['none', 'slight', 'bad']
+        && d.litter in ['none', 'some', 'alot']
+        && d.film is bool && d.algae is bool && d.deadFish is bool
+        && isOptionalString(d.photoUrl, 2048)
+        && isOptionalString(d.note, 1000)
+        && isPosition(d.lat, d.lng)
+        && d.distanceFromSiteM is number && d.distanceFromSiteM >= 0
+        // TC-02 / TC-03: over 100 m is off-site, exactly 100 m is on-site.
+        && d.offSiteFlag == (d.distanceFromSiteM > 100)
+        && isDeviceTime(d.deviceTime)
+        && d.flagged == false && d.flagReason == null
+        && isNewRecord();
+    }
+
+    match /observations/{observationId} {
+      allow read: if signedIn();
+
+      // NFR2: the id is generated on the device. A second create on the same id is
+      // an update, which is refused, so a record can never be silently rewritten.
+      allow create: if isMember() && isValidNewObservation();
+
+      allow update: if isOwnerAddingPhoto('uid')
+        // FR6.2: admins flag; flagged observations leave conditions and charts.
+        || (isAdmin()
+          && changedKeys().hasOnly(['flagged', 'flagReason'])
+          && incoming().flagged is bool
+          && isOptionalString(incoming().flagReason, 500));
+
+      allow delete: if false;
+    }
+
+    // ---------- sightings/{id} ----------
+
+    match /sightings/{sightingId} {
+      allow read: if signedIn();
+
+      allow create: if isMember()
+        && hasExactly(['siteId', 'uid', 'species', 'count', 'photoUrl', 'lat', 'lng',
+            'createdAt', 'deviceTime', 'demo'])
+        && incoming().uid == myUid()
+        && siteExists(incoming().siteId)
+        && incoming().species in ['bird', 'monitor_lizard', 'turtle', 'fish', 'other']
+        && incoming().count is int && incoming().count >= 1 && incoming().count <= 9999
+        && isOptionalString(incoming().photoUrl, 2048)
+        // Both or neither.
+        && ((incoming().lat == null && incoming().lng == null)
+          || isPosition(incoming().lat, incoming().lng))
+        && isDeviceTime(incoming().deviceTime)
+        && isNewRecord();
+
+      allow update: if isOwnerAddingPhoto('uid');
+      allow delete: if false;
+    }
+
+    // ---------- incidents/{id} ----------
+
+    function incidentStatuses() {
+      return ['new', 'assigned', 'in_progress', 'resolved'];
+    }
+
+    function isValidAssignee(value) {
+      return value == null || value in ['water_warriors', 'jpphb'];
+    }
+
+    function isHistoryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['status', 'byUid', 'at', 'assignedTo'])
+        && entry.keys().hasOnly(['status', 'byUid', 'at', 'assignedTo'])
+        && entry.status in incidentStatuses()
+        && entry.byUid == myUid()
+        && entry.at is timestamp
+        && isValidAssignee(entry.assignedTo);
+    }
+
+    function isValidNewIncident() {
+      let d = incoming();
+      return hasExactly(['type', 'lat', 'lng', 'siteId', 'photoUrl', 'description',
+          'reporterUid', 'status', 'assignedTo', 'history', 'createdAt', 'deviceTime',
+          'statusUpdatedAt', 'demo'])
+        && d.type in ['discharge', 'oil_chemical_film', 'litter_buildup',
+          'blocked_trash_trap', 'dead_fish', 'animal_release', 'other']
+        && isPosition(d.lat, d.lng)
+        && (d.siteId == null || siteExists(d.siteId))
+        && isOptionalString(d.photoUrl, 2048)
+        && d.description is string && d.description.size() <= 2000
+        && d.reporterUid == myUid()
+        // TC-04: a new report always starts as New, unassigned.
+        && d.status == 'new' && d.assignedTo == null && d.statusUpdatedAt == null
+        && d.history is list && d.history.size() == 1
+        && isHistoryEntry(d.history[0]) && d.history[0].status == 'new'
+        && isDeviceTime(d.deviceTime)
+        && isNewRecord();
+    }
+
+    // TC-05: the admin changes status, appending exactly one history entry.
+    function isValidStatusChange() {
+      let d = incoming();
+      let before = resource.data.history;
+      return changedKeys().hasOnly(['status', 'assignedTo', 'history', 'statusUpdatedAt'])
+        && d.status in incidentStatuses()
+        && isValidAssignee(d.assignedTo)
+        && d.statusUpdatedAt == request.time
+        && d.history is list
+        && d.history.size() == before.size() + 1
+        && d.history[0:before.size()] == before
+        && isHistoryEntry(d.history[before.size()])
+        && d.history[before.size()].status == d.status
+        && d.history[before.size()].assignedTo == d.assignedTo;
+    }
+
+    match /incidents/{incidentId} {
+      // Schema decision 5: members see only their own reports.
+      allow read: if isAdmin() || (signedIn() && resource.data.reporterUid == myUid());
+      allow create: if isMember() && isValidNewIncident();
+      allow update: if isOwnerAddingPhoto('reporterUid')
+        || (isAdmin() && isValidStatusChange());
+      allow delete: if false;
+    }
+
+    // ---------- stewardReadings/{id} ----------
+
+    match /stewardReadings/{readingId} {
+      allow read: if signedIn();
+
+      // TC-01: members cannot submit readings. TC-24: out-of-range values are refused.
+      // Ranges match StewardReadingRanges in core/model.
+      allow create: if isSteward()
+        && hasExactly(['siteId', 'uid', 'pH', 'tempC', 'turbidityNTU', 'doMgL', 'method',
+            'createdAt', 'deviceTime', 'demo'])
+        && incoming().uid == myUid()
+        && siteExists(incoming().siteId)
+        && isOptionalInRange(incoming().pH, 0, 14)
+        && isOptionalInRange(incoming().tempC, 15, 40)
+        && isOptionalInRange(incoming().turbidityNTU, 0, 1000)
+        && isOptionalInRange(incoming().doMgL, 0, 20)
+        && incoming().method is string
+        && incoming().method.size() > 0 && incoming().method.size() <= 100
+        && isDeviceTime(incoming().deviceTime)
+        && isNewRecord();
+
+      allow update, delete: if false;
+    }
+
+    // ---------- events/{id} ----------
+
+    function isValidOutcome(outcome) {
+      return outcome == null || (outcome is map
+        && outcome.keys().hasAll(['participants', 'hours'])
+        && outcome.keys().hasOnly(['participants', 'hours', 'litterKg', 'bags'])
+        && outcome.participants is int && outcome.participants >= 0
+        && outcome.hours is number && outcome.hours >= 0
+        && isOptionalInRange(outcome.get('litterKg', null), 0, 100000)
+        && (outcome.get('bags', null) == null
+          || (outcome.bags is int && outcome.bags >= 0)));
+    }
+
+    function isValidEvent() {
+      let d = incoming();
+      return d.keys().hasAll(['title', 'type', 'siteId', 'start', 'end', 'capacity'])
+        && d.keys().hasOnly(['title', 'type', 'siteId', 'start', 'end', 'capacity',
+          'registeredCount', 'description', 'outcome', 'demo'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.type in ['cleanup', 'monitoring', 'talk']
+        && siteExists(d.siteId)
+        && d.start is timestamp && d.end is timestamp && d.end > d.start
+        && d.capacity is int && d.capacity > 0
+        && d.get('description', '') is string
+        && isValidOutcome(d.get('outcome', null))
+        && d.get('demo', false) is bool;
+    }
+
+    function eventPath(eventId) {
+      return /databases/$(database)/documents/events/$(eventId);
+    }
+
+    function registrationPath(eventId, userId) {
+      return /databases/$(database)/documents/events/$(eventId)/registrations/$(userId);
+    }
+
+    // FR5.2: registeredCount moves by one in the same transaction as the user's
+    // own registration document, and never past capacity.
+    function isRegistrationCountChange(eventId) {
+      let before = resource.data.get('registeredCount', 0);
+      let after = incoming().registeredCount;
+      let reg = registrationPath(eventId, myUid());
+      return changedKeys().hasOnly(['registeredCount'])
+        && after is int
+        && ((after == before + 1 && after <= resource.data.capacity
+            && !exists(reg) && existsAfter(reg))
+          || (after == before - 1 && exists(reg) && !existsAfter(reg)));
+    }
+
+    match /events/{eventId} {
+      allow read: if signedIn();
+
+      allow create: if isAdmin() && isValidEvent()
+        && incoming().get('registeredCount', 0) == 0;
+
+      // Admins edit the event and record its outcome (FR5.3, TC-09), but leave the count alone.
+      allow update: if (isAdmin() && isValidEvent()
+          && !changedKeys().hasAny(['registeredCount']))
+        || (isMember() && isRegistrationCountChange(eventId));
+
+      allow delete: if false;
+
+      // The check-in secret. Members never read it; the rules compare it for them.
+      match /private/{docId} {
+        allow read, write: if isAdmin();
+      }
+
+      match /registrations/{userId} {
+        allow read: if isAdmin() || (signedIn() && userId == myUid());
+
+        allow create: if isMember() && userId == myUid()
+          && hasExactly(['eventId', 'uid', 'registeredAt', 'checkedInAt', 'checkInCode', 'demo'])
+          && incoming().eventId == eventId
+          && incoming().uid == myUid()
+          && incoming().registeredAt == request.time
+          && incoming().checkedInAt == null
+          && incoming().checkInCode == null
+          && incoming().demo == false
+          && request.time < get(eventPath(eventId)).data.start
+          && getAfter(eventPath(eventId)).data.registeredCount
+            == get(eventPath(eventId)).data.get('registeredCount', 0) + 1;
+
+        // QR check-in: the scanned secret must match, on the event day (TC-08).
+        allow update: if isMember() && userId == myUid()
+          && resource.data.checkedInAt == null
+          && changedKeys().hasOnly(['checkedInAt', 'checkInCode'])
+          && incoming().checkedInAt == request.time
+          && incoming().checkInCode
+            == get(/databases/$(database)/documents/events/$(eventId)/private/checkin).data.secret
+          && request.time >= get(eventPath(eventId)).data.start - duration.value(1, 'h')
+          && request.time <= get(eventPath(eventId)).data.end + duration.value(1, 'h');
+
+        // Cancel before the event, in the same transaction that lowers the count.
+        allow delete: if isMember() && userId == myUid()
+          && resource.data.checkedInAt == null
+          && request.time < get(eventPath(eventId)).data.start
+          && getAfter(eventPath(eventId)).data.registeredCount
+            == get(eventPath(eventId)).data.registeredCount - 1;
+      }
+    }
+
+    // The Me tab's "clean-ups joined": collection group query where uid == me.
+    match /{path=**}/registrations/{userId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == myUid());
+    }
+  }
+}

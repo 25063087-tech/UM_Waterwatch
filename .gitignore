@@ -15,3 +15,8 @@
 
 # Firebase config: shared privately, not committed (public repo)
 app/google-services.json
+
+# Node tools (tools/seed, tools/rules-test) and emulator logs
+node_modules/
+firebase-debug.log
+firestore-debug.log
