@@ -21,10 +21,18 @@ data class Sighting(
     val demo: Boolean = false,
 )
 
+/**
+ * Animal groups from the sighting form. TEMPORARY: broad groups until the project
+ * has an approved UM species list. Add new values rather than renaming these.
+ */
 enum class Species(override val wire: String) : WireEnum {
     BIRD("bird"),
-    MONITOR_LIZARD("monitor_lizard"),
-    TURTLE("turtle"),
     FISH("fish"),
+    TURTLE("turtle"),
+    FROG("frog"),
+    LIZARD("lizard"),
+    SNAKE("snake"),
+    INSECT("insect"),
+    MAMMAL("mammal"),
     OTHER("other"),
 }

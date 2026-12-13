@@ -109,9 +109,9 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 |---|---|---|---|
 | siteId | string | R | |
 | uid | string | R | |
-| colour | `clear` \| `green` \| `brown` \| `grey_black` \| `other` | R | |
-| clarity | `clear` \| `slightly_murky` \| `murky` | R | |
-| smell | `none` \| `slight` \| `bad` | R | |
+| colour | `clear` \| `brown` \| `green` \| `grey` | R | Same options as the form's tiles |
+| clarity | `clear` \| `cloudy` \| `murky` | R | |
+| smell | `none` \| `earthy` \| `sewage` \| `chemical` | R | What kind of smell |
 | litter | `none` \| `some` \| `alot` | R | |
 | film, algae, deadFish | boolean | | Missing reads as `false` |
 | photoUrl | string? | | Set when the queued upload finishes |
@@ -129,7 +129,7 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | Field | Type | | Notes |
 |---|---|---|---|
 | siteId, uid | string | R | |
-| species | `bird` \| `monitor_lizard` \| `turtle` \| `fish` \| `other` | R | |
+| species | `bird` \| `fish` \| `turtle` \| `frog` \| `lizard` \| `snake` \| `insect` \| `mammal` \| `other` | R | Temporary animal groups until an approved UM species list exists |
 | count | integer | R | |
 | photoUrl | string? | | |
 | lat, lng | number? | | Both or neither |
@@ -209,7 +209,7 @@ Every value list is in the collection tables above. The site condition reasons a
 | `no_issues` | good | At least 3 observations and none of the above |
 | `too_few_observations` | no_data | Fewer than 3 observations |
 
-"Unusual colour" means `grey_black` or `other` (`WaterColour.unusual`). "Bad smell" means `bad` (`WaterSmell.bad`).
+"Unusual colour" means `grey` (`WaterColour.unusual`). "Bad smell" means `sewage` or `chemical` (`WaterSmell.bad`).
 
 ## Changes from proposal 6.6
 
@@ -225,14 +225,14 @@ Every value list is in the collection tables above. The site condition reasons a
 | `events.registeredCount` added | A client transaction cannot count a subcollection, which the capacity check needs (FR5.2) |
 | `eventId`, `uid`, `checkInCode` on registrations | The Me tab's "clean-ups joined" query, and the QR check-in rule |
 | `conditionReason` is a code; `conditionObservationCount` added | English and Malay explanations; proposal 6.5 shows the observation count |
-| Enum values defined for colour, clarity, smell and event type | 6.6 named the fields but not their values |
+| Enum values defined for colour, clarity, smell and event type | 6.6 named the fields but not their values. Colour, clarity, smell and species match the form's tiles (agreed 2026-12-13) |
 
 ## Decisions to confirm before freezing
 
 | # | Question | Who | Proposed answer |
 |---|---|---|---|
 | 1 | Proposal 6.3 says "verified" film, discharge or dead fish. Observations have no verified flag, and discharge exists only as an incident type. What counts? | T2 | Non-flagged observations with `film` or `deadFish`, plus incidents of type `discharge`, `oil_chemical_film` or `dead_fish` at the site whose status has moved past `new` |
-| 2 | Colour, clarity and smell values, and which count toward Watch | T5, T2 | As above; T5's tiles must use these values |
+| 2 | Colour, clarity and smell values, and which count toward Watch | T5, T2 | **Decided 2026-12-13:** the form's options. Grey counts as unusual; sewage and chemical count as a bad smell |
 | 3 | Check-in: QR secret in a private document, checked by the rule against `checkInCode` and the event date | T2, T4 | As above |
 | 4 | Must every checklist item be answered? | T3, T5 | Yes: colour, clarity, smell and litter are required |
 | 5 | Members read only their own incidents | T2 | Yes, so the reporter stays hidden from other members |
