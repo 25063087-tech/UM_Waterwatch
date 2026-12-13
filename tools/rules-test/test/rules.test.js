@@ -100,6 +100,13 @@ describe('observations (FR2.1)', () => {
       observation(alice, { distanceFromSiteM: 300, offSiteFlag: false })));
   });
 
+  it('accepts every agreed checklist answer', async () => {
+    const store = db(env, 'member');
+    await assertSucceeds(setDoc(doc(store, 'observations/a1'), observation(alice, { colour: 'grey', clarity: 'cloudy', smell: 'chemical' })));
+    await assertSucceeds(setDoc(doc(store, 'observations/a2'), observation(alice, { colour: 'brown', clarity: 'murky', smell: 'earthy' })));
+    await assertFails(setDoc(doc(store, 'observations/a3'), observation(alice, { smell: 'bad' })));
+  });
+
   it('exactly 100 m is on-site', async () => {
     await assertSucceeds(setDoc(doc(db(env, 'member'), 'observations/o1'),
       observation(alice, { distanceFromSiteM: 100, offSiteFlag: false })));
@@ -161,6 +168,7 @@ describe('sightings (FR2.2)', () => {
   it('a member logs a sighting, with or without a position', async () => {
     const store = db(env, 'member');
     await assertSucceeds(setDoc(doc(store, 'sightings/s1'), sighting(alice)));
+    await assertSucceeds(setDoc(doc(store, 'sightings/s3'), sighting(alice, { species: 'frog' })));
     await assertSucceeds(setDoc(doc(store, 'sightings/s2'), sighting(alice, { lat: null, lng: null })));
   });
 

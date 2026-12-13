@@ -171,9 +171,9 @@ service cloud.firestore {
           'offSiteFlag', 'createdAt', 'deviceTime', 'flagged', 'flagReason', 'demo'])
         && d.uid == myUid()
         && siteExists(d.siteId)
-        && d.colour in ['clear', 'green', 'brown', 'grey_black', 'other']
-        && d.clarity in ['clear', 'slightly_murky', 'murky']
-        && d.smell in ['none', 'slight', 'bad']
+        && d.colour in ['clear', 'brown', 'green', 'grey']
+        && d.clarity in ['clear', 'cloudy', 'murky']
+        && d.smell in ['none', 'earthy', 'sewage', 'chemical']
         && d.litter in ['none', 'some', 'alot']
         && d.film is bool && d.algae is bool && d.deadFish is bool
         && isOptionalString(d.photoUrl, 2048)
@@ -214,7 +214,7 @@ service cloud.firestore {
             'createdAt', 'deviceTime', 'demo'])
         && incoming().uid == myUid()
         && siteExists(incoming().siteId)
-        && incoming().species in ['bird', 'monitor_lizard', 'turtle', 'fish', 'other']
+        && incoming().species in ['bird', 'fish', 'turtle', 'frog', 'lizard', 'snake', 'insect', 'mammal', 'other']
         && incoming().count is int && incoming().count >= 1 && incoming().count <= 9999
         && isOptionalString(incoming().photoUrl, 2048)
         // Both or neither.
