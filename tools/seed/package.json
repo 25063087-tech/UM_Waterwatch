@@ -1,0 +1,17 @@
+{
+  "name": "um-waterwatch-seed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demo data for UM WaterWatch Firestore (schema v1). Every record is marked demo: true.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "seed": "node seed.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
