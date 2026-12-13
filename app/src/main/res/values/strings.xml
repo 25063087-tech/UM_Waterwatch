@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UM WaterWatch</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_log">Log</string>
+    <string name="nav_events">Events</string>
+    <string name="nav_me">Me</string>
+    <string name="map_title">Map</string>
+    <string name="map_message">Water observation sites will appear here.</string>
+    <string name="observation_title">Log an observation</string>
+    <string name="observation_message">Water quality observations will be submitted from this screen.</string>
+    <string name="events_title">Events</string>
+    <string name="events_message">Environmental events will be listed here.</string>
+    <string name="profile_title">My activity</string>
+    <string name="profile_message">Your observations and reports will appear here.</string>
+</resources>
