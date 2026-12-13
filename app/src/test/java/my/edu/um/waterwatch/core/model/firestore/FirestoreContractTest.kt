@@ -157,7 +157,7 @@ class FirestoreContractTest {
     fun enumsAreStoredAsWireStrings_andTimesAsDates() {
         val stored = ObservationCodec.encode(SchemaFixtures.observation, server)
         assertEquals("alot", stored["litter"])
-        assertEquals("slightly_murky", stored["clarity"])
+        assertEquals("cloudy", stored["clarity"])
         assertEquals(Date.from(SchemaFixtures.deviceTime), stored["deviceTime"])
     }
 }

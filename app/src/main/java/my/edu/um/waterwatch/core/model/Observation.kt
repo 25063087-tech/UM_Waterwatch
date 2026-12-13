@@ -39,29 +39,37 @@ data class Observation(
     val demo: Boolean = false,
 )
 
+/*
+ * Colour, clarity and smell use the same options as the observation form's tiles
+ * (observe/model/WaterChecklist.kt), agreed 2026-12-13.
+ */
+
 /**
  * Water colour tile. [unusual] marks the colours that count toward Watch in
  * proposal section 6.3.
  */
 enum class WaterColour(override val wire: String, val unusual: Boolean) : WireEnum {
     CLEAR("clear", unusual = false),
-    GREEN("green", unusual = false),
     BROWN("brown", unusual = false),
-    GREY_BLACK("grey_black", unusual = true),
-    OTHER("other", unusual = true),
+    GREEN("green", unusual = false),
+    GREY("grey", unusual = true),
 }
 
 enum class WaterClarity(override val wire: String) : WireEnum {
     CLEAR("clear"),
-    SLIGHTLY_MURKY("slightly_murky"),
+    CLOUDY("cloudy"),
     MURKY("murky"),
 }
 
-/** Smell tile. [bad] marks the answer that counts toward Watch in proposal section 6.3. */
+/**
+ * Smell tile: what kind of smell. [bad] marks the smells that count toward Watch
+ * in proposal section 6.3.
+ */
 enum class WaterSmell(override val wire: String, val bad: Boolean) : WireEnum {
     NONE("none", bad = false),
-    SLIGHT("slight", bad = false),
-    BAD("bad", bad = true),
+    EARTHY("earthy", bad = false),
+    SEWAGE("sewage", bad = true),
+    CHEMICAL("chemical", bad = true),
 }
 
 enum class LitterLevel(override val wire: String) : WireEnum {
