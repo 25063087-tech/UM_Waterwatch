@@ -42,6 +42,11 @@
     <string name="history_wildlife_note">Kept separate from water observations and not included in the summary.</string>
     <string name="history_wildlife_empty">No wildlife sightings yet. You can report one from the Log tab.</string>
     <string name="history_wildlife_item">%1$s × %2$d</string>
+    <string name="settings_theme_title">Appearance</string>
+    <string name="settings_theme_body">System follows your phone\'s light or dark setting.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
 
     <!-- Observation (FR2.1) -->
     <string name="observation_subtitle">Answer seven quick checks about the water. It takes under a minute.</string>

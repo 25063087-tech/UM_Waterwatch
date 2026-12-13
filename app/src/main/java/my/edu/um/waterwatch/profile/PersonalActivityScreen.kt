@@ -43,6 +43,7 @@ import my.edu.um.waterwatch.profile.ui.ObservationHistoryCard
 import my.edu.um.waterwatch.profile.ui.ProfileCard
 import my.edu.um.waterwatch.profile.ui.SectionHeading
 import my.edu.um.waterwatch.profile.ui.StatsRow
+import my.edu.um.waterwatch.profile.ui.ThemeSettingsSection
 import my.edu.um.waterwatch.profile.ui.WildlifeHistoryCard
 import java.time.Instant
 
@@ -72,6 +73,8 @@ private fun PersonalActivityContent(
             PersonalActivityUiState.Error -> item(key = "error") { ErrorState(onRetry) }
             is PersonalActivityUiState.Ready -> readyContent(state.content)
         }
+        // Shown in every state: the setting does not depend on activity data.
+        item(key = "theme-settings") { ThemeSettingsSection(Modifier.padding(top = 16.dp)) }
     }
 }
 

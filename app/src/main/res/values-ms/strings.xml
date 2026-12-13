@@ -42,6 +42,11 @@
     <string name="history_wildlife_note">Diasingkan daripada pemerhatian air dan tidak dikira dalam ringkasan.</string>
     <string name="history_wildlife_empty">Belum ada penampakan hidupan liar. Anda boleh melaporkannya dari tab Catat.</string>
     <string name="history_wildlife_item">%1$s × %2$d</string>
+    <string name="settings_theme_title">Paparan</string>
+    <string name="settings_theme_body">Sistem mengikut tetapan cerah atau gelap telefon anda.</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Cerah</string>
+    <string name="settings_theme_dark">Gelap</string>
 
     <!-- Observation (FR2.1) -->
     <string name="observation_subtitle">Jawab tujuh semakan ringkas tentang air. Ia mengambil masa kurang daripada seminit.</string>

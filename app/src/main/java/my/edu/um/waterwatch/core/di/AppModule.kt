@@ -7,6 +7,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.PlatformLocationProvider
+import my.edu.um.waterwatch.core.ui.theme.SharedPreferencesThemeRepository
+import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
 import my.edu.um.waterwatch.observe.InMemoryObservationRepository
 import my.edu.um.waterwatch.observe.ObservationRepository
 import my.edu.um.waterwatch.profile.LocalPersonalActivityRepository
@@ -41,6 +43,10 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindPersonalActivityRepository(impl: LocalPersonalActivityRepository): PersonalActivityRepository
+
+    /** Device-only appearance setting; not part of any future Firestore data. */
+    @Binds
+    abstract fun bindThemePreferenceRepository(impl: SharedPreferencesThemeRepository): ThemePreferenceRepository
 
     companion object {
         /** Device clock. Used for deviceTime only, never as a server timestamp. */
