@@ -1,16 +1,50 @@
 package my.edu.um.waterwatch.core.di
 
+import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import my.edu.um.waterwatch.core.location.LocationProvider
+import my.edu.um.waterwatch.core.location.PlatformLocationProvider
+import my.edu.um.waterwatch.observe.InMemoryObservationRepository
+import my.edu.um.waterwatch.observe.ObservationRepository
+import my.edu.um.waterwatch.profile.LocalPersonalActivityRepository
+import my.edu.um.waterwatch.profile.PersonalActivityRepository
+import my.edu.um.waterwatch.sites.DemoSiteRepository
+import my.edu.um.waterwatch.sites.SiteRepository
+import my.edu.um.waterwatch.wildlife.InMemoryWildlifeSightingRepository
+import my.edu.um.waterwatch.wildlife.WildlifeSightingRepository
+import java.time.Clock
 
 /**
  * Application-wide bindings.
  *
- * Repository implementations are added here once they exist. None are bound
- * yet: Track 6 has not published the Firestore schema, and Firebase
- * configuration is not in this repository.
+ * The observation, wildlife sighting, personal activity and site repositories are temporary:
+ * in-memory mocks and demo sites. Swap these bindings for the Firestore implementations once
+ * Track 6 publishes the schema and Track 2 supplies Firebase configuration.
  */
 @Module
 @InstallIn(SingletonComponent::class)
-object AppModule
+abstract class AppModule {
+    @Binds
+    abstract fun bindLocationProvider(impl: PlatformLocationProvider): LocationProvider
+
+    @Binds
+    abstract fun bindSiteRepository(impl: DemoSiteRepository): SiteRepository
+
+    @Binds
+    abstract fun bindObservationRepository(impl: InMemoryObservationRepository): ObservationRepository
+
+    @Binds
+    abstract fun bindWildlifeSightingRepository(impl: InMemoryWildlifeSightingRepository): WildlifeSightingRepository
+
+    @Binds
+    abstract fun bindPersonalActivityRepository(impl: LocalPersonalActivityRepository): PersonalActivityRepository
+
+    companion object {
+        /** Device clock. Used for deviceTime only, never as a server timestamp. */
+        @Provides
+        fun provideClock(): Clock = Clock.systemUTC()
+    }
+}

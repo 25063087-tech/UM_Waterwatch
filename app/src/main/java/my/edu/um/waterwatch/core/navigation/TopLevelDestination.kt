@@ -12,7 +12,8 @@ import my.edu.um.waterwatch.R
 /**
  * Destinations shown in the bottom bar.
  *
- * Log opens the observation screen directly. There is no intermediate log hub.
+ * Log opens the observation screen directly. There is no intermediate log hub;
+ * the wildlife sighting form is opened from a button on the observation screen.
  */
 enum class TopLevelDestination(
     @StringRes val labelRes: Int,

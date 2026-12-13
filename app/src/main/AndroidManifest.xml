@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Map tab: MapLibre loads OpenFreeMap tiles and styles over the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- FR2.1: nearest site and the 100 m off-site check. Photos use the system
+         photo picker, which needs no storage permission. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application
         android:name=".WaterWatchApplication"
         android:allowBackup="true"
