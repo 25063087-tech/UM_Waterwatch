@@ -59,13 +59,15 @@ dependencies {
     implementation(libs.maplibre.android.sdk)
     ksp(libs.hilt.compiler)
 
-    // FirebaseInitProvider crashes startup when google_app_id is missing.
-    // These libraries are added only after Track 2 places google-services.json
-    // in the app module. The plugin below is applied under the same condition.
+    // Firebase is always on the classpath so the Firestore repositories compile on
+    // every machine. FirebaseInitProvider is removed in the manifest, and
+    // core/firebase/FirebaseSession initialises Firebase only when google-services.json
+    // was present at build time; without it the app keeps its in-memory repositories.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     if (file("google-services.json").exists()) {
-        implementation(platform(libs.firebase.bom))
-        implementation(libs.firebase.auth)
-        implementation(libs.firebase.firestore)
         implementation(libs.firebase.storage)
     }
 
