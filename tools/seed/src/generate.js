@@ -133,7 +133,7 @@ export function generateSeed({ places, now = new Date(), seed = 6 }) {
   }
 
   // Wildlife sightings.
-  const species = { bird: 5, fish: 3, monitor_lizard: 2, turtle: 1, other: 1 };
+  const species = { bird: 5, fish: 3, lizard: 2, turtle: 1, frog: 1, insect: 1, snake: 0.5, mammal: 0.5, other: 0.5 };
   for (let n = 1; n <= 48; n++) {
     const site = random.pick(sites);
     const kind = random.weighted(species);
@@ -323,8 +323,8 @@ function checklist(profile, recent, random) {
   const warning = random.chance(recent ? profile.recentWarning : profile.olderWarning);
   const answers = {
     colour: 'clear',
-    clarity: random.weighted({ clear: 3, slightly_murky: 2 }),
-    smell: random.weighted({ none: 4, slight: 1 }),
+    clarity: random.weighted({ clear: 3, cloudy: 2 }),
+    smell: random.weighted({ none: 4, earthy: 1 }),
     litter: random.chance(profile.litterAlot) ? 'alot' : 'none',
     film: false,
     algae: false,
@@ -336,10 +336,10 @@ function checklist(profile, recent, random) {
       answers.algae = true;
       answers.colour = 'green';
     }
-    if (sign === 'colour') answers.colour = random.weighted({ grey_black: 2, other: 1 });
-    if (sign === 'smell') answers.smell = 'bad';
+    if (sign === 'colour') answers.colour = 'grey';
+    if (sign === 'smell') answers.smell = random.pick(['sewage', 'chemical']);
     if (sign === 'litter' && answers.litter === 'none') answers.litter = 'some';
-    answers.clarity = random.weighted({ slightly_murky: 1, murky: 1 });
+    answers.clarity = random.weighted({ cloudy: 1, murky: 1 });
   } else if (random.chance(0.15)) {
     answers.colour = random.pick(['green', 'brown']);
   }

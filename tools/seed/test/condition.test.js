@@ -57,16 +57,20 @@ describe('computeCondition', () => {
   it('watch with 3 observations of algae, bad smell, unusual colour or some litter', () => {
     const result = condition([
       clean({ algae: true }),
-      clean({ smell: 'bad' }),
-      clean({ colour: 'grey_black' }),
+      clean({ smell: 'sewage' }),
+      clean({ colour: 'grey' }),
     ]);
     assert.equal(result.condition, 'watch');
     assert.equal(result.conditionReason, 'warning_signs');
     assert.equal(condition([1, 2, 3].map(() => clean({ litter: 'some' }))).condition, 'watch');
   });
 
-  it('green and brown water and a slight smell are not warning signs', () => {
-    const result = condition([clean({ colour: 'green' }), clean({ colour: 'brown' }), clean({ smell: 'slight' })]);
+  it('a chemical smell is a warning sign', () => {
+    assert.equal(condition([1, 2, 3].map(() => clean({ smell: 'chemical' }))).condition, 'watch');
+  });
+
+  it('green and brown water and an earthy smell are not warning signs', () => {
+    const result = condition([clean({ colour: 'green' }), clean({ colour: 'brown' }), clean({ smell: 'earthy' })]);
     assert.equal(result.condition, 'good');
   });
 

@@ -7,7 +7,8 @@ export const CONDITION_WINDOW_DAYS = 14;
 const MIN_OBSERVATIONS = 3;
 
 const POLLUTION_INCIDENT_TYPES = new Set(['discharge', 'oil_chemical_film', 'dead_fish']);
-const UNUSUAL_COLOURS = new Set(['grey_black', 'other']);
+const UNUSUAL_COLOURS = new Set(['grey']);
+const BAD_SMELLS = new Set(['sewage', 'chemical']);
 
 /**
  * @param observations observation documents at this site (all times)
@@ -37,7 +38,7 @@ export function computeCondition({ observations, incidents, now }) {
   }
 
   const warnings = recent.filter(
-    (o) => o.algae || o.smell === 'bad' || UNUSUAL_COLOURS.has(o.colour) || o.litter === 'some',
+    (o) => o.algae || BAD_SMELLS.has(o.smell) || UNUSUAL_COLOURS.has(o.colour) || o.litter === 'some',
   );
   if (warnings.length >= MIN_OBSERVATIONS) return result('watch', 'warning_signs');
 
