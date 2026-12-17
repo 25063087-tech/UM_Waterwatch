@@ -16,8 +16,10 @@
 # Firebase config: shared privately, not committed (public repo)
 app/google-services.json
 
-# Seed script (tools/seed)
+# Node tools (tools/seed, tools/rules-test) and emulator logs
 node_modules/
+firebase-debug.log
+firestore-debug.log
 # Service account keys must never be committed
 *-firebase-adminsdk-*.json
 service-account*.json
