@@ -7,12 +7,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val LightColorScheme = lightColorScheme(
-    primary = WaterBlue,
-    onPrimary = OnWaterBlue,
+    primary = DeepTeal,
+    onPrimary = OnDeepTeal,
     primaryContainer = WaterContainer,
     onPrimaryContainer = OnWaterContainer,
-    secondary = Slate,
-    onSecondary = OnSlate,
+    secondary = LakeBlue,
+    onSecondary = OnLakeBlue,
     background = Foam,
     onBackground = Ink,
     surface = Foam,
@@ -20,12 +20,12 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = WaterBlueLight,
-    onPrimary = OnWaterBlueDark,
+    primary = DeepTealLight,
+    onPrimary = OnDeepTealDark,
     primaryContainer = WaterContainerDark,
     onPrimaryContainer = WaterContainer,
-    secondary = SlateLight,
-    onSecondary = OnSlateDark,
+    secondary = LakeBlueLight,
+    onSecondary = OnLakeBlueDark,
     background = Night,
     onBackground = Mist,
     surface = Night,

@@ -1,4 +1,4 @@
-package my.edu.um.waterwatch.observe.ui
+package my.edu.um.waterwatch.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
  * Selection is shown by a check badge, a thicker border and bold text, not by colour alone.
  */
 @Composable
-fun <T> ChoiceTileRow(
+fun <T> PictureTileRow(
     options: List<T>,
     selected: T?,
     onSelect: (T) -> Unit,
@@ -52,7 +52,7 @@ fun <T> ChoiceTileRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
-            ChoiceTile(
+            PictureTile(
                 label = label(option),
                 selected = option == selected,
                 enabled = enabled,
@@ -68,7 +68,7 @@ fun <T> ChoiceTileRow(
 }
 
 @Composable
-fun ChoiceTile(
+fun PictureTile(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,

@@ -7,18 +7,30 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,8 +48,24 @@ import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
 fun MapScreen(
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = hiltViewModel(),
+    onOpenSite: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var attempts by remember { mutableIntStateOf(0) }
+    var showSites by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(attempts) { viewModel.refreshSites() }
+    if (showSites) {
+        SitePicker(
+            markers = state.markers.filter { it.siteName != null },
+            unavailable = state.sitesUnavailable,
+            onRetry = { attempts++ },
+            onDismiss = { showSites = false },
+            onSelect = { id ->
+                showSites = false
+                onOpenSite(id)
+            },
+        )
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         MapLibreMap(
@@ -54,6 +82,8 @@ fun MapScreen(
             selectedMarker = state.selectedMarker,
             onRecenter = viewModel::onRecenterRequested,
             onDismissMarker = viewModel::onMarkerDismissed,
+            onBrowseSites = { showSites = true },
+            onOpenSite = onOpenSite,
         )
     }
 }
@@ -64,6 +94,8 @@ private fun MapOverlay(
     selectedMarker: MapMarker?,
     onRecenter: () -> Unit,
     onDismissMarker: () -> Unit,
+    onBrowseSites: () -> Unit = {},
+    onOpenSite: (String) -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -75,16 +107,29 @@ private fun MapOverlay(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SmallFloatingActionButton(onClick = onRecenter) {
-                Icon(Icons.Filled.Home, contentDescription = stringResource(R.string.map_recenter))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = onBrowseSites,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                ) {
+                    Text(stringResource(R.string.site_browse))
+                }
+                SmallFloatingActionButton(onClick = onRecenter) {
+                    Icon(Icons.Filled.Home, contentDescription = stringResource(R.string.map_recenter))
+                }
             }
-            if (selectedMarker != null) MarkerCard(selectedMarker, onDismissMarker)
+            if (selectedMarker != null) {
+                MarkerCard(selectedMarker, onDismissMarker) { onOpenSite(selectedMarker.id) }
+            }
         }
     }
 }
 
 @Composable
-private fun MarkerCard(marker: MapMarker, onDismiss: () -> Unit) {
+private fun MarkerCard(marker: MapMarker, onDismiss: () -> Unit, onOpenSite: () -> Unit) {
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -98,23 +143,66 @@ private fun MarkerCard(marker: MapMarker, onDismiss: () -> Unit) {
                     .padding(start = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(stringResource(marker.titleRes), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(marker.descriptionRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(marker.siteName ?: stringResource(marker.titleRes), style = MaterialTheme.typography.titleMedium)
+                if (marker.siteName == null) {
+                    Text(
+                        stringResource(marker.descriptionRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     stringResource(R.string.map_coordinates, marker.position.latitude, marker.position.longitude),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (marker.siteName != null) {
+                    TextButton(onClick = onOpenSite, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.site_details))
+                    }
+                }
             }
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.map_close_marker))
             }
         }
     }
+}
+
+@Composable
+private fun SitePicker(
+    markers: List<MapMarker>,
+    unavailable: Boolean,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.site_browse)) },
+        text = {
+            if (markers.isEmpty()) {
+                Text(stringResource(if (unavailable) R.string.site_load_failed else R.string.site_empty_list))
+            } else {
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    items(markers, key = { it.id }) { marker ->
+                        TextButton(
+                            onClick = { onSelect(marker.id) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(requireNotNull(marker.siteName))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.site_close)) }
+        },
+        dismissButton = {
+            if (unavailable) TextButton(onClick = onRetry) { Text(stringResource(R.string.location_retry)) }
+        },
+    )
 }
 
 @Preview(showBackground = true)
