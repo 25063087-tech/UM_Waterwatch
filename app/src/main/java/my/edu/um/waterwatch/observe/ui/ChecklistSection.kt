@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import my.edu.um.waterwatch.R
+import my.edu.um.waterwatch.core.ui.components.PictureTileRow
 import my.edu.um.waterwatch.observe.ChecklistField
 import my.edu.um.waterwatch.observe.ObservationForm
 import my.edu.um.waterwatch.observe.model.LitterAmount
@@ -47,7 +48,7 @@ fun ChecklistSection(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         ChecklistCategory(ChecklistField.Colour, form) {
-            ChoiceTileRow(
+            PictureTileRow(
                 options = WaterColour.entries,
                 selected = form.colour,
                 onSelect = callbacks.onColour,
@@ -56,7 +57,7 @@ fun ChecklistSection(
             ) { value, m -> ColourIllustration(value, m) }
         }
         ChecklistCategory(ChecklistField.Clarity, form) {
-            ChoiceTileRow(
+            PictureTileRow(
                 options = WaterClarity.entries,
                 selected = form.clarity,
                 onSelect = callbacks.onClarity,
@@ -65,7 +66,7 @@ fun ChecklistSection(
             ) { value, m -> ClarityIllustration(value, m) }
         }
         ChecklistCategory(ChecklistField.Smell, form) {
-            ChoiceTileRow(
+            PictureTileRow(
                 options = WaterSmell.entries,
                 selected = form.smell,
                 onSelect = callbacks.onSmell,
@@ -74,7 +75,7 @@ fun ChecklistSection(
             ) { value, m -> SmellIllustration(value, m) }
         }
         ChecklistCategory(ChecklistField.Litter, form) {
-            ChoiceTileRow(
+            PictureTileRow(
                 options = LitterAmount.entries,
                 selected = form.litter,
                 onSelect = callbacks.onLitter,
@@ -105,7 +106,7 @@ private fun PresenceCategory(
     illustration: @Composable (present: Boolean, Modifier) -> Unit,
 ) {
     ChecklistCategory(field, form) {
-        ChoiceTileRow(
+        PictureTileRow(
             options = Presence.entries,
             selected = selected,
             onSelect = onSelect,

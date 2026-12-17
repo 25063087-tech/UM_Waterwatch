@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.sites.SiteRepository
 import javax.inject.Inject
 
 /** A point drawn on the map. Not a Firestore model. */
@@ -16,6 +19,7 @@ data class MapMarker(
     @StringRes val titleRes: Int,
     @StringRes val descriptionRes: Int,
     val position: Coordinates,
+    val siteName: String? = null,
 )
 
 /**
@@ -32,6 +36,7 @@ data class MapUiState(
     val markers: List<MapMarker> = emptyList(),
     val selectedMarkerId: String? = null,
     val cameraRequest: CameraRequest? = null,
+    val sitesUnavailable: Boolean = false,
 ) {
     val selectedMarker: MapMarker? get() = markers.firstOrNull { it.id == selectedMarkerId }
 }
@@ -39,15 +44,39 @@ data class MapUiState(
 /**
  * State holder for the map destination.
  *
- * Markers are temporary demo data. When the site schema exists, load sites
- * from [my.edu.um.waterwatch.sites.SiteRepository] and map them to [MapMarker].
+ * The original test marker remains visible until the session site list loads.
  */
 @HiltViewModel
-class MapViewModel @Inject constructor() : ViewModel() {
+class MapViewModel @Inject constructor(private val sites: SiteRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState(markers = DemoMapMarkers.ALL))
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
     private var nextRequestId = 0L
+
+    suspend fun refreshSites() {
+        try {
+            val markers = sites.getSites().map { site ->
+                MapMarker(
+                    id = site.id,
+                    titleRes = R.string.map_test_marker_title,
+                    descriptionRes = R.string.map_test_marker_description,
+                    position = site.position,
+                    siteName = site.name,
+                )
+            }
+            _uiState.update { state ->
+                state.copy(
+                    markers = markers,
+                    selectedMarkerId = state.selectedMarkerId?.takeIf { id -> markers.any { it.id == id } },
+                    sitesUnavailable = false,
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            _uiState.update { it.copy(markers = emptyList(), selectedMarkerId = null, sitesUnavailable = true) }
+        }
+    }
 
     fun onMarkerSelected(markerId: String) {
         val marker = _uiState.value.markers.firstOrNull { it.id == markerId } ?: return

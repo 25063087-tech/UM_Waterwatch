@@ -1,6 +1,8 @@
 package my.edu.um.waterwatch.sites.map
 
+import kotlinx.coroutines.test.runTest
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.sites.DemoSiteRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -8,7 +10,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapViewModelTest {
-    private val vm = MapViewModel()
+    private val vm = MapViewModel(DemoSiteRepository())
+
+    @Test
+    fun loadedMarkersUseTheSameSiteIdsAsTheLogForm() = runTest {
+        vm.refreshSites()
+        assertEquals(DemoSiteRepository.DEMO_SITES.map { it.id }, vm.uiState.value.markers.map { it.id })
+        assertEquals(DemoSiteRepository.DEMO_SITES.map { it.name }, vm.uiState.value.markers.map { it.siteName })
+    }
 
     @Test
     fun startsWithOnlyTheDemoTestMarker_atTheInitialCentre() {

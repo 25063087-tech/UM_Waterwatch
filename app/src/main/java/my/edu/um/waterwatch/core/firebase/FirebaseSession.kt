@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,6 +51,17 @@ class FirebaseSession @Inject constructor(
             auth.addAuthStateListener(listener)
             awaitClose { auth.removeAuthStateListener(listener) }
         }.distinctUntilChanged()
+    }
+
+    /** Uses the same verified UM identity and custom role claim as the reading rules. */
+    suspend fun readingRole(uid: String, refresh: Boolean = false): String? {
+        val user = auth?.currentUser ?: return null
+        if (user.uid != uid || !user.isEmailVerified) return null
+        val emailDomain = user.email?.substringAfterLast('@')?.lowercase()
+        if (emailDomain != "siswa.um.edu.my" && emailDomain != "um.edu.my") return null
+        val token = user.getIdToken(refresh).await()
+        if (auth?.currentUser?.uid != uid) return null
+        return token.claims["role"] as? String
     }
 
     private fun canWrite(user: FirebaseUser): Boolean = user.isEmailVerified

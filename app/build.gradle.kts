@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.hilt.android)
     implementation(libs.maplibre.android.sdk)
+    implementation(libs.coil.compose)
     ksp(libs.hilt.compiler)
 
     // Firebase is always on the classpath so the Firestore repositories compile on

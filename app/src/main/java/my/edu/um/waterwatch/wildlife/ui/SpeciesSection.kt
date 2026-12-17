@@ -13,14 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import my.edu.um.waterwatch.observe.ui.ChoiceTile
+import my.edu.um.waterwatch.core.ui.components.PictureTile
 import my.edu.um.waterwatch.wildlife.model.WildlifeSpecies
 
 private const val TILES_PER_ROW = 3
 
 /**
  * Single-choice species picture tiles in a grid. Reuses the FR2.1
- * [ChoiceTile], so selection is shown by a check badge, a thicker border and
+ * [PictureTile], so selection is shown by a check badge, a thicker border and
  * bold text, not by colour alone.
  */
 @Composable
@@ -45,7 +45,7 @@ fun SpeciesGrid(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEach { option ->
-                    ChoiceTile(
+                    PictureTile(
                         label = stringResource(option.nameRes),
                         selected = option.id == selectedId,
                         onClick = { onSelect(option.id) },
