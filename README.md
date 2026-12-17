@@ -2,7 +2,7 @@
 
 Android application skeleton for UM WaterWatch, Track 3.
 
-Users will submit water quality observations, report wildlife sightings, view observation sites on a map, report environmental incidents, join environmental events, and review their own activity. This repository currently contains the application foundation only. Observation entry, wildlife sightings, and Google Maps are not implemented. Firestore collections are owned by Track 6 and are not defined here.
+Users will submit water quality observations, report wildlife sightings, view observation sites on a map, report environmental incidents, join environmental events, and review their own activity. This repository currently contains the application foundation only. Observation entry, wildlife sightings, and Google Maps are not implemented. Firestore collections are owned by Track 6 and described in [docs/firestore-schema.md](docs/firestore-schema.md).
 
 ## Stack
 

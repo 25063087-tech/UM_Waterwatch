@@ -24,7 +24,8 @@ import java.time.Clock
  *
  * The observation, wildlife sighting, personal activity and site repositories are temporary:
  * in-memory mocks and demo sites. Swap these bindings for the Firestore implementations once
- * Track 6 publishes the schema and Track 2 supplies Firebase configuration.
+ * Track 2 supplies Firebase configuration. The Firestore schema and codecs are in core/model
+ * (see docs/firestore-schema.md).
  */
 @Module
 @InstallIn(SingletonComponent::class)

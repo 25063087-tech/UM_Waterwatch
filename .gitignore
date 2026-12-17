@@ -12,3 +12,6 @@
 *.apk
 *.aab
 *.hprof
+
+# Firebase config: shared privately, not committed (public repo)
+app/google-services.json
