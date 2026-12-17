@@ -9,23 +9,24 @@ import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.PlatformLocationProvider
 import my.edu.um.waterwatch.core.ui.theme.SharedPreferencesThemeRepository
 import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
-import my.edu.um.waterwatch.observe.InMemoryObservationRepository
+import my.edu.um.waterwatch.observe.SessionObservationRepository
 import my.edu.um.waterwatch.observe.ObservationRepository
-import my.edu.um.waterwatch.profile.LocalPersonalActivityRepository
+import my.edu.um.waterwatch.profile.SessionPersonalActivityRepository
 import my.edu.um.waterwatch.profile.PersonalActivityRepository
-import my.edu.um.waterwatch.sites.DemoSiteRepository
+import my.edu.um.waterwatch.sites.SessionSiteRepository
 import my.edu.um.waterwatch.sites.SiteRepository
-import my.edu.um.waterwatch.wildlife.InMemoryWildlifeSightingRepository
+import my.edu.um.waterwatch.wildlife.SessionWildlifeSightingRepository
 import my.edu.um.waterwatch.wildlife.WildlifeSightingRepository
 import java.time.Clock
 
 /**
  * Application-wide bindings.
  *
- * The observation, wildlife sighting, personal activity and site repositories are temporary:
- * in-memory mocks and demo sites. Swap these bindings for the Firestore implementations once
- * Track 2 supplies Firebase configuration. The Firestore schema and codecs are in core/model
- * (see docs/firestore-schema.md).
+ * The site, observation, wildlife sighting and personal activity repositories are
+ * "Session" repositories: Firestore (schema v1, docs/firestore-schema.md) when a user
+ * with a verified UM email is signed in, and the in-memory mocks and demo sites
+ * otherwise. Until sign-in exists, and in builds without google-services.json,
+ * the app behaves exactly as it did with the mocks alone.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -34,16 +35,16 @@ abstract class AppModule {
     abstract fun bindLocationProvider(impl: PlatformLocationProvider): LocationProvider
 
     @Binds
-    abstract fun bindSiteRepository(impl: DemoSiteRepository): SiteRepository
+    abstract fun bindSiteRepository(impl: SessionSiteRepository): SiteRepository
 
     @Binds
-    abstract fun bindObservationRepository(impl: InMemoryObservationRepository): ObservationRepository
+    abstract fun bindObservationRepository(impl: SessionObservationRepository): ObservationRepository
 
     @Binds
-    abstract fun bindWildlifeSightingRepository(impl: InMemoryWildlifeSightingRepository): WildlifeSightingRepository
+    abstract fun bindWildlifeSightingRepository(impl: SessionWildlifeSightingRepository): WildlifeSightingRepository
 
     @Binds
-    abstract fun bindPersonalActivityRepository(impl: LocalPersonalActivityRepository): PersonalActivityRepository
+    abstract fun bindPersonalActivityRepository(impl: SessionPersonalActivityRepository): PersonalActivityRepository
 
     /** Device-only appearance setting; not part of any future Firestore data. */
     @Binds
