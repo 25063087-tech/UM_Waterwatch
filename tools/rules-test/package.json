@@ -1,0 +1,17 @@
+{
+  "name": "um-waterwatch-rules-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Security rules tests for firestore.rules, run against the Firestore emulator.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-um-waterwatch --config ../../firebase.json \"node --test --test-concurrency=1 'test/**/*.test.js'\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0"
+  }
+}

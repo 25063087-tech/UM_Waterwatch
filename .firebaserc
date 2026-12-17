@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "um-waterwatch-dev",
+    "dev": "um-waterwatch-dev"
+  }
+}

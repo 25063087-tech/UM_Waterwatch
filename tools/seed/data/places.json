@@ -1,0 +1,67 @@
+{
+  "_note": "PLACEHOLDER positions, approximate only. Replace with the site list traced on Google Maps (Track 1) before seeding the demo project. Ids are slugs and must not change once data exists.",
+  "waterBodies": [
+    {
+      "id": "tasik-varsiti",
+      "name": "Tasik Varsiti",
+      "type": "lake",
+      "outline": [
+        { "lat": 3.1222, "lng": 101.6530 },
+        { "lat": 3.1226, "lng": 101.6548 },
+        { "lat": 3.1214, "lng": 101.6556 },
+        { "lat": 3.1204, "lng": 101.6545 },
+        { "lat": 3.1208, "lng": 101.6531 }
+      ]
+    },
+    {
+      "id": "sungai-pantai",
+      "name": "Sungai Pantai",
+      "type": "stream",
+      "outline": []
+    },
+    {
+      "id": "anak-air-batu",
+      "name": "Anak Air Batu",
+      "type": "stream",
+      "outline": []
+    }
+  ],
+  "sites": [
+    {
+      "id": "tv-north",
+      "name": "Tasik Varsiti – north bank",
+      "waterBodyId": "tasik-varsiti",
+      "lat": 3.1223,
+      "lng": 101.6540,
+      "description": "Open bank beside the footpath. Good view across the lake.",
+      "profile": "good"
+    },
+    {
+      "id": "tv-south",
+      "name": "Tasik Varsiti – south bank",
+      "waterBodyId": "tasik-varsiti",
+      "lat": 3.1206,
+      "lng": 101.6542,
+      "description": "Shaded edge with water plants. Algae can build up here in hot weeks.",
+      "profile": "watch"
+    },
+    {
+      "id": "sp-bridge",
+      "name": "Sungai Pantai – footbridge",
+      "waterBodyId": "sungai-pantai",
+      "lat": 3.1190,
+      "lng": 101.6570,
+      "description": "Urban stream below the footbridge. Litter collects at the trash trap.",
+      "profile": "concern"
+    },
+    {
+      "id": "aab-upstream",
+      "name": "Anak Air Batu – upstream",
+      "waterBodyId": "anak-air-batu",
+      "lat": 3.1245,
+      "lng": 101.6585,
+      "description": "Narrow campus stream. Few people pass this point.",
+      "profile": "sparse"
+    }
+  ]
+}
