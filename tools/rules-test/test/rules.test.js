@@ -30,6 +30,16 @@ describe('who can write (FR1.1)', () => {
     await assertSucceeds(getDoc(doc(db(env, 'member'), 'sites/tv-north')));
   });
 
+  it('TC-11: a non-UM email cannot read data', async () => {
+    await assertFails(getDoc(doc(db(env, 'outsider'), 'sites/tv-north')));
+    await assertFails(getDocs(query(collectionGroup(db(env, 'outsider'), 'registrations'), where('uid', '==', USERS.outsider.uid))));
+  });
+
+  it('TC-12: an unverified user cannot read data', async () => {
+    await assertFails(getDoc(doc(db(env, 'unverified'), 'sites/tv-north')));
+    await assertFails(getDoc(doc(db(env, 'unverified'), 'waterBodies/tasik-varsiti')));
+  });
+
   it('TC-11: a non-UM email cannot write data', async () => {
     await assertFails(setDoc(doc(db(env, 'outsider'), 'observations/o1'), observation(USERS.outsider.uid)));
   });
@@ -41,7 +51,7 @@ describe('who can write (FR1.1)', () => {
 
 describe('users', () => {
   const profile = (who, overrides = {}) => ({
-    name: 'Alice', email: USERS[who].email, role: 'member', language: 'en',
+    name: 'Alice', email: USERS[who].email, age: 21, bio: null, role: 'member', language: 'en',
     fcmToken: null, createdAt: serverTimestamp(), demo: false, ...overrides,
   });
 
@@ -58,6 +68,77 @@ describe('users', () => {
   it('a user can change their name and language', async () => {
     await asAdminSdk((s) => setDoc(doc(s, 'users/alice'), profile('member', { createdAt: Timestamp.now() })));
     await assertSucceeds(updateDoc(doc(db(env, 'member'), 'users/alice'), { name: 'Alicia', language: 'ms' }));
+  });
+
+  it('sign-up profile: age and bio are optional, and checked when present', async () => {
+    await assertSucceeds(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { age: null, bio: 'Biology student' })));
+    await env.clearFirestore();
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { age: 12 })));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { age: 121 })));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { age: '21' })));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { age: 21.5 })));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { bio: 'x'.repeat(501) })));
+  });
+
+  it('sign-up profile: every key is required, including age and bio', async () => {
+    const { age, ...withoutAge } = profile('member');
+    const { bio, ...withoutBio } = profile('member');
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), withoutAge));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), withoutBio));
+  });
+
+  it('nobody can create a profile for someone else, or with another email', async () => {
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/bob'), profile('member')));
+    await assertFails(setDoc(doc(db(env, 'member'), 'users/alice'), profile('member', { email: 'other@siswa.um.edu.my' })));
+  });
+
+  it('TC-11: a non-UM account cannot create or read a profile', async () => {
+    await assertFails(setDoc(doc(db(env, 'outsider'), 'users/dave'), profile('outsider')));
+    await asAdminSdk((s) => setDoc(doc(s, 'users/dave'), profile('outsider', { createdAt: Timestamp.now() })));
+    await assertFails(getDoc(doc(db(env, 'outsider'), 'users/dave')));
+  });
+
+  it('a signed-in UM user can read their own profile, even before verification', async () => {
+    await asAdminSdk((s) => setDoc(doc(s, 'users/carol'), profile('unverified', { createdAt: Timestamp.now() })));
+    await assertSucceeds(getDoc(doc(db(env, 'unverified'), 'users/carol')));
+  });
+
+  it('a verified user can change their age and add, edit and remove their bio', async () => {
+    await asAdminSdk((s) => setDoc(doc(s, 'users/alice'), profile('member', { createdAt: Timestamp.now() })));
+    const me = doc(db(env, 'member'), 'users/alice');
+    await assertSucceeds(updateDoc(me, { name: 'Alicia', age: 22, bio: 'Hello' }));
+    await assertSucceeds(updateDoc(me, { bio: 'Hello again' }));
+    await assertSucceeds(updateDoc(me, { bio: null }));
+  });
+
+  it('profile edits are checked: age range, bio length, no email/role/createdAt/demo change', async () => {
+    await asAdminSdk((s) => setDoc(doc(s, 'users/alice'), profile('member', { createdAt: Timestamp.now() })));
+    const me = doc(db(env, 'member'), 'users/alice');
+    await assertFails(updateDoc(me, { age: 7 }));
+    await assertFails(updateDoc(me, { age: '22' }));
+    await assertFails(updateDoc(me, { bio: 'x'.repeat(501) }));
+    await assertFails(updateDoc(me, { name: 'x'.repeat(101) }));
+    await assertFails(updateDoc(me, { email: 'new@um.edu.my' }));
+    await assertFails(updateDoc(me, { createdAt: Timestamp.now() }));
+    await assertFails(updateDoc(me, { demo: true }));
+  });
+
+  it('an older profile without age and bio can still be edited', async () => {
+    const { age, bio, ...legacy } = profile('member', { createdAt: Timestamp.now() });
+    await asAdminSdk((s) => setDoc(doc(s, 'users/alice'), legacy));
+    await assertSucceeds(updateDoc(doc(db(env, 'member'), 'users/alice'), { name: 'Alicia' }));
+    await assertSucceeds(updateDoc(doc(db(env, 'member'), 'users/alice'), { age: 30, bio: 'Added later' }));
+  });
+
+  it('TC-12: an unverified user cannot edit their profile yet', async () => {
+    await asAdminSdk((s) => setDoc(doc(s, 'users/carol'), profile('unverified', { createdAt: Timestamp.now() })));
+    await assertFails(updateDoc(doc(db(env, 'unverified'), 'users/carol'), { name: 'Caroline' }));
+  });
+
+  it("nobody can edit someone else's profile or delete a profile", async () => {
+    await asAdminSdk((s) => setDoc(doc(s, 'users/bob'), profile('otherMember', { createdAt: Timestamp.now() })));
+    await assertFails(updateDoc(doc(db(env, 'member'), 'users/bob'), { name: 'Hacked' }));
+    await assertFails(deleteDoc(doc(db(env, 'otherMember'), 'users/bob')));
   });
 
   it("members cannot read someone else's profile; admins can", async () => {

@@ -5,6 +5,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import my.edu.um.waterwatch.auth.AuthRepository
+import my.edu.um.waterwatch.auth.FirebaseAuthRepository
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.PlatformLocationProvider
 import my.edu.um.waterwatch.core.ui.theme.SharedPreferencesThemeRepository
@@ -13,6 +15,8 @@ import my.edu.um.waterwatch.observe.SessionObservationRepository
 import my.edu.um.waterwatch.observe.ObservationRepository
 import my.edu.um.waterwatch.profile.SessionPersonalActivityRepository
 import my.edu.um.waterwatch.profile.PersonalActivityRepository
+import my.edu.um.waterwatch.profile.FirestoreUserProfileRepository
+import my.edu.um.waterwatch.profile.UserProfileRepository
 import my.edu.um.waterwatch.sites.SessionSiteRepository
 import my.edu.um.waterwatch.sites.SiteRepository
 import my.edu.um.waterwatch.wildlife.SessionWildlifeSightingRepository
@@ -25,12 +29,20 @@ import java.time.Clock
  * The site, observation, wildlife sighting and personal activity repositories are
  * "Session" repositories: Firestore (schema v1, docs/firestore-schema.md) when a user
  * with a verified UM email is signed in, and the in-memory mocks and demo sites
- * otherwise. Until sign-in exists, and in builds without google-services.json,
- * the app behaves exactly as it did with the mocks alone.
+ * otherwise (signed out, unverified, demo mode, or builds without google-services.json).
+ *
+ * Authentication and the user's own profile (`users/{uid}`) use the same single
+ * FirebaseApp, held by FirebaseSession.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppModule {
+    @Binds
+    abstract fun bindAuthRepository(impl: FirebaseAuthRepository): AuthRepository
+
+    @Binds
+    abstract fun bindUserProfileRepository(impl: FirestoreUserProfileRepository): UserProfileRepository
+
     @Binds
     abstract fun bindLocationProvider(impl: PlatformLocationProvider): LocationProvider
 

@@ -5,7 +5,8 @@ import my.edu.um.waterwatch.core.model.UserProfile
 /** `users/{uid}`. The document id is the Firebase Auth uid. */
 object UserCodec : DocumentDecoder<UserProfile> {
     /**
-     * Fields for the profile created at sign-up.
+     * Fields for the profile created at sign-up. Age and bio are written as explicit
+     * null when unset, as the security rules expect every key.
      *
      * @param serverTimestamp FieldValue.serverTimestamp(), stored as createdAt.
      */
@@ -14,6 +15,8 @@ object UserCodec : DocumentDecoder<UserProfile> {
             mapOf(
                 NAME to user.name,
                 EMAIL to user.email,
+                AGE to user.age,
+                BIO to user.bio,
                 ROLE to user.role.wire,
                 LANGUAGE to user.language.wire,
                 FCM_TOKEN to user.fcmToken,
@@ -29,6 +32,8 @@ object UserCodec : DocumentDecoder<UserProfile> {
                 uid = id,
                 email = doc.requireString(EMAIL),
                 name = doc.string(NAME).orEmpty(),
+                age = doc.int(AGE),
+                bio = doc.string(BIO),
                 role = doc.requireEnum(ROLE),
                 language = doc.requireEnum(LANGUAGE),
                 fcmToken = doc.string(FCM_TOKEN),
@@ -36,4 +41,8 @@ object UserCodec : DocumentDecoder<UserProfile> {
                 demo = doc.boolean(DEMO),
             )
         }
+
+    /** The fields a user changes on the Me tab: name, age and bio (null removes the bio). */
+    fun encodeProfileEdit(name: String, age: Int?, bio: String?): Map<String, Any?> =
+        with(UserFields) { mapOf(NAME to name, AGE to age, BIO to bio) }
 }

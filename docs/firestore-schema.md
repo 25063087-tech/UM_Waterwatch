@@ -72,13 +72,15 @@ If a `Timestamp` reaches a decoder unconverted, decoding throws `IllegalStateExc
 |---|---|---|---|
 | name | string | | May be empty |
 | email | string | R | Never exported |
+| age | integer? | | 13–120. Asked at sign-up; editable on the Me tab |
+| bio | string? | | Up to 500 characters. Optional; null when removed |
 | role | `member` \| `steward` \| `admin` | R | Mirrors the custom claim set by setRole; rules trust the claim |
 | language | `en` \| `ms` | R | |
 | fcmToken | string? | | Written by Track 4's FCM client |
 | createdAt | timestamp | S | |
 | demo | boolean | | |
 
-Writers: the user creates their own profile with role `member`. Only the setRole function changes `role`. Readable by the user and admins only.
+Writers: the user creates their own profile with role `member` at sign-up (before verifying their email), writing every key, with `age` and `bio` as explicit null when unset. Once verified they may change `name`, `age`, `bio`, `language` and `fcmToken`. Only the setRole function changes `role`; nobody changes `email`. Readable by the user (UM email) and admins only. Passwords are never stored here: Firebase Authentication holds them.
 
 ### `waterBodies/{id}`
 | Field | Type | | Notes |

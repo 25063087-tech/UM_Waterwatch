@@ -26,7 +26,8 @@ service cloud.firestore {
         && request.auth.token.get('email', '').lower().matches('.*@(siswa[.])?um[.]edu[.]my');
     }
 
-    // Writing data needs a verified UM email (TC-12).
+    // Reading and writing data needs a verified UM email (TC-12). The app's
+    // FirebaseSession.canWrite() and the sign-up form apply the same two domains.
     function isMember() {
       return hasUmEmail() && request.auth.token.get('email_verified', false) == true;
     }
@@ -67,6 +68,11 @@ service cloud.firestore {
         && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
     }
 
+    // Matches AuthValidation.AGE_MIN / AGE_MAX in the app.
+    function isOptionalAge(value) {
+      return value == null || (value is int && value >= 13 && value <= 120);
+    }
+
     function isOptionalInRange(value, low, high) {
       return value == null || (value is number && value >= low && value <= high);
     }
@@ -97,22 +103,30 @@ service cloud.firestore {
     // ---------- users/{uid} ----------
 
     match /users/{userId} {
-      allow read: if signedIn() && (myUid() == userId || isAdmin());
+      // Your own profile (also right after sign-up, before verification), or any as an admin.
+      allow read: if (hasUmEmail() && myUid() == userId) || isAdmin();
 
       // Created at sign-up, before the email is verified. Always as a member.
+      // age and bio are optional: explicit null when unset (bio up to 500 characters).
       allow create: if hasUmEmail() && myUid() == userId
-        && hasExactly(['name', 'email', 'role', 'language', 'fcmToken', 'createdAt', 'demo'])
+        && hasExactly(['name', 'email', 'age', 'bio', 'role', 'language', 'fcmToken', 'createdAt', 'demo'])
         && incoming().name is string && incoming().name.size() <= 100
         && incoming().email == request.auth.token.email
+        && isOptionalAge(incoming().age)
+        && isOptionalString(incoming().bio, 500)
         && incoming().role == 'member'
         && incoming().language in ['en', 'ms']
         && isOptionalString(incoming().fcmToken, 4096)
         && isNewRecord();
 
-      // Only the setRole function (Admin SDK) changes role.
-      allow update: if hasUmEmail() && myUid() == userId
-        && changedKeys().hasOnly(['name', 'language', 'fcmToken'])
+      // Edited on the Me tab once verified. Only the setRole function (Admin SDK)
+      // changes role; nobody changes email, createdAt or demo. Profiles made before
+      // age and bio existed may lack them, hence get().
+      allow update: if isMember() && myUid() == userId
+        && changedKeys().hasOnly(['name', 'age', 'bio', 'language', 'fcmToken'])
         && incoming().name is string && incoming().name.size() <= 100
+        && isOptionalAge(incoming().get('age', null))
+        && isOptionalString(incoming().get('bio', null), 500)
         && incoming().language in ['en', 'ms']
         && isOptionalString(incoming().fcmToken, 4096);
 
@@ -122,7 +136,7 @@ service cloud.firestore {
     // ---------- waterBodies/{id} ----------
 
     match /waterBodies/{waterBodyId} {
-      allow read: if signedIn();
+      allow read: if isMember();
       allow write: if isAdmin()
         && incoming().keys().hasOnly(['name', 'type', 'outline', 'demo'])
         && incoming().name is string && incoming().name.size() > 0
@@ -147,7 +161,7 @@ service cloud.firestore {
     }
 
     match /sites/{siteId} {
-      allow read: if signedIn();
+      allow read: if isMember();
 
       // FR6.1. The condition fields belong to the condition function.
       allow create: if isAdmin()
@@ -188,7 +202,7 @@ service cloud.firestore {
     }
 
     match /observations/{observationId} {
-      allow read: if signedIn();
+      allow read: if isMember();
 
       // NFR2: the id is generated on the device. A second create on the same id is
       // an update, which is refused, so a record can never be silently rewritten.
@@ -207,7 +221,7 @@ service cloud.firestore {
     // ---------- sightings/{id} ----------
 
     match /sightings/{sightingId} {
-      allow read: if signedIn();
+      allow read: if isMember();
 
       allow create: if isMember()
         && hasExactly(['siteId', 'uid', 'species', 'count', 'photoUrl', 'lat', 'lng',
@@ -285,7 +299,7 @@ service cloud.firestore {
 
     match /incidents/{incidentId} {
       // Schema decision 5: members see only their own reports.
-      allow read: if isAdmin() || (signedIn() && resource.data.reporterUid == myUid());
+      allow read: if isAdmin() || (isMember() && resource.data.reporterUid == myUid());
       allow create: if isMember() && isValidNewIncident();
       allow update: if isOwnerAddingPhoto('reporterUid')
         || (isAdmin() && isValidStatusChange());
@@ -295,7 +309,7 @@ service cloud.firestore {
     // ---------- stewardReadings/{id} ----------
 
     match /stewardReadings/{readingId} {
-      allow read: if signedIn();
+      allow read: if isMember();
 
       // TC-01: members cannot submit readings. TC-24: out-of-range values are refused.
       // Ranges match StewardReadingRanges in core/model.
@@ -366,7 +380,7 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if signedIn();
+      allow read: if isMember();
 
       allow create: if isAdmin() && isValidEvent()
         && incoming().get('registeredCount', 0) == 0;
@@ -384,7 +398,7 @@ service cloud.firestore {
       }
 
       match /registrations/{userId} {
-        allow read: if isAdmin() || (signedIn() && userId == myUid());
+        allow read: if isAdmin() || (isMember() && userId == myUid());
 
         allow create: if isMember() && userId == myUid()
           && hasExactly(['eventId', 'uid', 'registeredAt', 'checkedInAt', 'checkInCode', 'demo'])
@@ -419,7 +433,7 @@ service cloud.firestore {
 
     // The Me tab's "clean-ups joined": collection group query where uid == me.
     match /{path=**}/registrations/{userId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == myUid());
+      allow read: if isAdmin() || (isMember() && resource.data.uid == myUid());
     }
   }
 }

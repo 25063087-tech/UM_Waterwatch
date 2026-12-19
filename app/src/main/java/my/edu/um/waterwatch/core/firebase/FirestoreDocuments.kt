@@ -2,6 +2,7 @@ package my.edu.um.waterwatch.core.firebase
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
@@ -53,6 +54,21 @@ suspend fun Task<Void>.awaitOrQueued() {
  * for example when the security rules refuse the query.
  */
 fun Query.snapshotFlow(): Flow<QuerySnapshot> = callbackFlow {
+    val registration = addSnapshotListener { snapshot, error ->
+        when {
+            error != null -> close(error)
+            snapshot != null -> trySend(snapshot)
+        }
+    }
+    awaitClose { registration.remove() }
+}
+
+/**
+ * Emits the document now and on every change, including the user's own pending
+ * writes. Ends with the error if the listener fails, for example when the security
+ * rules refuse the read.
+ */
+fun DocumentReference.snapshotFlow(): Flow<DocumentSnapshot> = callbackFlow {
     val registration = addSnapshotListener { snapshot, error ->
         when {
             error != null -> close(error)

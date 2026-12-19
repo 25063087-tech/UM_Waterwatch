@@ -35,9 +35,23 @@ class FirestoreContractTest {
     @Test
     fun users() {
         assertEquals(
-            setOf("name", "email", "role", "language", "fcmToken", "createdAt", "demo"),
+            setOf("name", "email", "age", "bio", "role", "language", "fcmToken", "createdAt", "demo"),
             UserCodec.encode(SchemaFixtures.user, server).keys,
         )
+    }
+
+    /** The Me tab edits only these; the rules refuse changes to email, role, createdAt or demo. */
+    @Test
+    fun users_profileEdit() {
+        assertEquals(setOf("name", "age", "bio"), UserCodec.encodeProfileEdit("Amira", 22, null).keys)
+    }
+
+    /** Unset age and bio are stored as explicit null, as the rules require every key. */
+    @Test
+    fun users_unsetAgeAndBioAreExplicitNull() {
+        val stored = UserCodec.encode(SchemaFixtures.user.copy(age = null, bio = null), server)
+        assertEquals(true, stored.containsKey("age") && stored["age"] == null)
+        assertEquals(true, stored.containsKey("bio") && stored["bio"] == null)
     }
 
     @Test

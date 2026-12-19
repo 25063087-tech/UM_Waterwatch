@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -59,7 +57,6 @@ import my.edu.um.waterwatch.observe.ui.labelRes
 import my.edu.um.waterwatch.observe.ui.titleRes
 import my.edu.um.waterwatch.profile.ActivityStats
 import my.edu.um.waterwatch.profile.ObservationHistoryItem
-import my.edu.um.waterwatch.profile.ProfileState
 import my.edu.um.waterwatch.profile.WildlifeHistoryItem
 import my.edu.um.waterwatch.wildlife.model.WildlifeSpeciesCatalog
 import java.time.Instant
@@ -75,31 +72,6 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.semantics { heading() },
     )
-}
-
-/** Signed-out placeholder. No name, email or picture is shown until real sign-in exists. */
-@Composable
-fun ProfileCard(profile: ProfileState, modifier: Modifier = Modifier) {
-    when (profile) {
-        ProfileState.NotSignedIn -> ElevatedCard(modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Filled.AccountCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(56.dp),
-                )
-                Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.profile_not_signed_in), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(R.string.profile_not_signed_in_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable

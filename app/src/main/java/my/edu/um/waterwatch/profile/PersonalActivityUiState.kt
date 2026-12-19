@@ -29,11 +29,6 @@ fun PersonalActivity.toStats(): ActivityStats = ActivityStats(
     cleanUpsJoined = cleanUpsJoined,
 )
 
-/** Who is signed in. Only [NotSignedIn] exists until authentication is implemented. */
-sealed interface ProfileState {
-    data object NotSignedIn : ProfileState
-}
-
 /**
  * One row of the observation history.
  *
@@ -57,8 +52,8 @@ data class WildlifeHistoryItem(
     val photoUri: String?,
 )
 
+/** The activity part of the Me tab. The profile card has its own [ProfileViewModel]. */
 data class PersonalActivityContent(
-    val profile: ProfileState,
     val stats: ActivityStats,
     val observationHistory: List<ObservationHistoryItem>,
     val wildlifeHistory: List<WildlifeHistoryItem>,

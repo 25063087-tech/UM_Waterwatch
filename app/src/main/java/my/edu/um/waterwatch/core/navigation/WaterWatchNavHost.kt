@@ -36,6 +36,9 @@ internal const val SITE_PAGE = "map/site/{$SITE_ID_ARG}"
 fun WaterWatchNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    signedIn: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
 ) {
     NavHost(
         navController = navController,
@@ -76,7 +79,11 @@ fun WaterWatchNavHost(
             EventsScreen()
         }
         composable(TopLevelDestination.Me.route) {
-            PersonalActivityScreen()
+            PersonalActivityScreen(
+                signedIn = signedIn,
+                onRequestSignIn = onRequestSignIn,
+                onSignOut = onSignOut,
+            )
         }
     }
 }

@@ -21,6 +21,8 @@ object SchemaFixtures {
         uid = "uid-amira",
         email = "amira@siswa.um.edu.my",
         name = "Amira",
+        age = 22,
+        bio = "Environmental science student.",
         role = UserRole.STEWARD,
         language = AppLanguage.MALAY,
         fcmToken = "token-1",

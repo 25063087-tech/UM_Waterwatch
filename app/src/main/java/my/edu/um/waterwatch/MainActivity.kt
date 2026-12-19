@@ -11,7 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import my.edu.um.waterwatch.core.navigation.WaterWatchApp
+import my.edu.um.waterwatch.core.navigation.WaterWatchRoot
 import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
 import javax.inject.Inject
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
             }
 
             WaterWatchTheme(darkTheme = darkTheme) {
-                WaterWatchApp()
+                WaterWatchRoot()
             }
         }
     }

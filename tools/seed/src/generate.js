@@ -51,6 +51,8 @@ export function generateSeed({ places, now = new Date(), seed = 6 }) {
     add(`users/${user.uid}`, {
       name: user.name,
       email: user.email,
+      age: null,
+      bio: null,
       role: user.role,
       language: random.chance(0.3) ? 'ms' : 'en',
       fcmToken: null,

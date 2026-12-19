@@ -30,6 +30,8 @@ object FirestoreCollections {
 object UserFields {
     const val NAME = "name"
     const val EMAIL = "email"
+    const val AGE = "age"
+    const val BIO = "bio"
     const val ROLE = "role"
     const val LANGUAGE = "language"
     const val FCM_TOKEN = "fcmToken"

@@ -67,7 +67,7 @@ class PersonalActivityViewModelTest {
     }
 
     @Test
-    fun `empty activity shows empty history, zero counts, unavailable clean-ups and no profile`() = runTest(dispatcher) {
+    fun `empty activity shows empty history, zero counts and unavailable clean-ups`() = runTest(dispatcher) {
         val viewModel = PersonalActivityViewModel(
             FakeActivityRepository(MutableStateFlow(PersonalActivity(emptyList(), emptyList(), null))),
             sites,
@@ -76,7 +76,6 @@ class PersonalActivityViewModelTest {
         advanceUntilIdle()
 
         val content = ready(viewModel)
-        assertSame(ProfileState.NotSignedIn, content.profile)
         assertEquals(ActivityStats(0, 0, null), content.stats)
         assertTrue(content.observationHistory.isEmpty())
         assertTrue(content.wildlifeHistory.isEmpty())

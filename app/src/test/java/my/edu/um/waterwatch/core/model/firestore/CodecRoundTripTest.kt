@@ -23,6 +23,29 @@ class CodecRoundTripTest {
     }
 
     @Test
+    fun user_withoutAgeOrBio() {
+        val original = SchemaFixtures.user.copy(age = null, bio = null)
+        val stored = UserCodec.encode(original, server).storedByServerAt(serverTime)
+        assertEquals(original.copy(createdAt = serverTime), UserCodec.decode(original.uid, stored))
+    }
+
+    /** Profiles written before age and bio existed (and the seed data) have no such keys. */
+    @Test
+    fun user_storedBeforeAgeAndBioExisted() {
+        val stored = UserCodec.encode(SchemaFixtures.user, server).storedByServerAt(serverTime) - "age" - "bio"
+        val decoded = UserCodec.decode(SchemaFixtures.user.uid, stored)
+        assertEquals(null, decoded.age)
+        assertEquals(null, decoded.bio)
+    }
+
+    /** Firestore returns integers as Long. */
+    @Test
+    fun user_ageStoredAsLong() {
+        val stored = UserCodec.encode(SchemaFixtures.user, server).storedByServerAt(serverTime) + ("age" to 22L)
+        assertEquals(22, UserCodec.decode(SchemaFixtures.user.uid, stored).age)
+    }
+
+    @Test
     fun waterBody() {
         val original = SchemaFixtures.waterBody
         assertEquals(original, WaterBodyCodec.decode(original.id, WaterBodyCodec.encode(original)))

@@ -12,7 +12,8 @@ The emulator prints `PERMISSION_DENIED` for every request a test expects to be r
 
 ## What the rules enforce
 
-- **Sign-in:** reading needs a signed-in user. Writing data needs a verified UM email: `@siswa.um.edu.my` or `@um.edu.my` (FR1.1, TC-11, TC-12).
+- **Sign-in:** reading and writing data need a verified UM email: `@siswa.um.edu.my` or `@um.edu.my` (FR1.1, TC-11, TC-12). The one exception is `users/{uid}`: a new UM user creates and reads their own profile before verifying.
+- **Profiles:** created as `member` with every key; `age` 13–120 and `bio` up to 500 characters, both optional. Only the verified owner edits `name`, `age`, `bio`, `language` and `fcmToken`.
 - **Roles:** from the `role` custom claim set by the setRole function. No claim means member.
 - **Shape:** observations, sightings, incidents, readings and registrations must have exactly the schema v1 keys, valid enum values, a server `createdAt` and `demo == false`.
 - **NFR2:** a record can't be rewritten once created. The owner can only attach `photoUrl`, once.

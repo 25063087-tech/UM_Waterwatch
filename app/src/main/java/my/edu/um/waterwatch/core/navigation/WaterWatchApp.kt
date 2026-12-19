@@ -10,8 +10,21 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
+/**
+ * The four tabs.
+ *
+ * @param signedIn True for a verified UM user (Firestore data); false in demo mode
+ *   or without Firebase (on-device data).
+ * @param onRequestSignIn Leaves demo mode for the login screen.
+ * @param onSignOut Signs out; the app then shows the login screen.
+ */
 @Composable
-fun WaterWatchApp(modifier: Modifier = Modifier) {
+fun WaterWatchApp(
+    modifier: Modifier = Modifier,
+    signedIn: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     // Screens nested inside a tab (for example the wildlife form in Log) keep that tab selected.
@@ -38,6 +51,9 @@ fun WaterWatchApp(modifier: Modifier = Modifier) {
     ) { innerPadding ->
         WaterWatchNavHost(
             navController = navController,
+            signedIn = signedIn,
+            onRequestSignIn = onRequestSignIn,
+            onSignOut = onSignOut,
             modifier = Modifier.padding(innerPadding),
         )
     }

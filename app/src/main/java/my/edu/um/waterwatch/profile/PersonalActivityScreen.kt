@@ -40,26 +40,43 @@ import my.edu.um.waterwatch.observe.model.WaterColour
 import my.edu.um.waterwatch.observe.model.WaterSmell
 import my.edu.um.waterwatch.profile.ui.EmptyState
 import my.edu.um.waterwatch.profile.ui.ObservationHistoryCard
-import my.edu.um.waterwatch.profile.ui.ProfileCard
+import my.edu.um.waterwatch.profile.ui.ProfileSection
 import my.edu.um.waterwatch.profile.ui.SectionHeading
 import my.edu.um.waterwatch.profile.ui.StatsRow
 import my.edu.um.waterwatch.profile.ui.ThemeSettingsSection
 import my.edu.um.waterwatch.profile.ui.WildlifeHistoryCard
 import java.time.Instant
 
+/**
+ * The Me tab: profile, activity summary and history, and the theme setting.
+ *
+ * @param signedIn True when activity comes from Firestore; otherwise it is on-device
+ *   demo data and a notice says so.
+ */
 @Composable
 fun PersonalActivityScreen(
     modifier: Modifier = Modifier,
+    signedIn: Boolean = false,
+    onRequestSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     viewModel: PersonalActivityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    PersonalActivityContent(state = state, onRetry = viewModel::retry, modifier = modifier)
+    PersonalActivityContent(
+        state = state,
+        onRetry = viewModel::retry,
+        showLocalNotice = !signedIn,
+        profile = { ProfileSection(onRequestSignIn = onRequestSignIn, onSignOut = onSignOut) },
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun PersonalActivityContent(
     state: PersonalActivityUiState,
     onRetry: () -> Unit,
+    showLocalNotice: Boolean,
+    profile: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -68,19 +85,20 @@ private fun PersonalActivityContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") { Header() }
+        // Shown in every state: the profile does not depend on activity data.
+        item(key = "profile") { profile() }
         when (state) {
             PersonalActivityUiState.Loading -> item(key = "loading") { LoadingState() }
             PersonalActivityUiState.Error -> item(key = "error") { ErrorState(onRetry) }
-            is PersonalActivityUiState.Ready -> readyContent(state.content)
+            is PersonalActivityUiState.Ready -> readyContent(state.content, showLocalNotice)
         }
         // Shown in every state: the setting does not depend on activity data.
         item(key = "theme-settings") { ThemeSettingsSection(Modifier.padding(top = 16.dp)) }
     }
 }
 
-private fun LazyListScope.readyContent(content: PersonalActivityContent) {
-    item(key = "profile") { ProfileCard(content.profile) }
-    item(key = "local-notice") { LocalDataNotice() }
+private fun LazyListScope.readyContent(content: PersonalActivityContent, showLocalNotice: Boolean) {
+    if (showLocalNotice) item(key = "local-notice") { LocalDataNotice() }
 
     item(key = "summary-title") { SectionHeading(stringResource(R.string.profile_summary_title), Modifier.padding(top = 8.dp)) }
     item(key = "summary") { StatsRow(content.stats) }
@@ -193,7 +211,6 @@ private fun PersonalActivityPreview() {
         PersonalActivityContent(
             state = PersonalActivityUiState.Ready(
                 PersonalActivityContent(
-                    profile = ProfileState.NotSignedIn,
                     stats = ActivityStats(observationCount = 1, uniqueSitesVisited = 1, cleanUpsJoined = null),
                     observationHistory = listOf(
                         ObservationHistoryItem("preview", Instant.EPOCH, "Demo site A", checklist, offSite = true, photoUri = null),
@@ -202,6 +219,8 @@ private fun PersonalActivityPreview() {
                 ),
             ),
             onRetry = {},
+            showLocalNotice = true,
+            profile = {},
         )
     }
 }

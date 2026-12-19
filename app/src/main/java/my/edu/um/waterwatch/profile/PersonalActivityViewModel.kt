@@ -69,10 +69,9 @@ class PersonalActivityViewModel @Inject constructor(
     }
 }
 
-/** Newest first. Profile stays [ProfileState.NotSignedIn] until authentication exists. */
+/** Newest first. */
 internal fun PersonalActivity.toContent(siteNames: Map<String, String>): PersonalActivityContent =
     PersonalActivityContent(
-        profile = ProfileState.NotSignedIn,
         stats = toStats(),
         observationHistory = observations
             .sortedByDescending { it.deviceTime }
