@@ -19,6 +19,8 @@ import my.edu.um.waterwatch.profile.FirestoreUserProfileRepository
 import my.edu.um.waterwatch.profile.UserProfileRepository
 import my.edu.um.waterwatch.sites.SessionSiteRepository
 import my.edu.um.waterwatch.sites.SiteRepository
+import my.edu.um.waterwatch.sites.SessionWaterBodyRepository
+import my.edu.um.waterwatch.sites.WaterBodyRepository
 import my.edu.um.waterwatch.wildlife.SessionWildlifeSightingRepository
 import my.edu.um.waterwatch.wildlife.WildlifeSightingRepository
 import java.time.Clock
@@ -48,6 +50,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindSiteRepository(impl: SessionSiteRepository): SiteRepository
+
+    @Binds
+    abstract fun bindWaterBodyRepository(impl: SessionWaterBodyRepository): WaterBodyRepository
 
     @Binds
     abstract fun bindObservationRepository(impl: SessionObservationRepository): ObservationRepository
