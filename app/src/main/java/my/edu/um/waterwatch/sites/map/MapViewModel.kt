@@ -1,6 +1,5 @@
 package my.edu.um.waterwatch.sites.map
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,19 +7,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
-import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.core.model.SiteCondition
+import my.edu.um.waterwatch.sites.ObservationSite
 import my.edu.um.waterwatch.sites.SiteRepository
+import my.edu.um.waterwatch.sites.WaterBodyRepository
 import javax.inject.Inject
 
-/** A point drawn on the map. Not a Firestore model. */
+/**
+ * A site pin on the map. Not a Firestore model.
+ *
+ * @property id The site id, the same one the Log form and the site page use.
+ * @property condition Shown as the pin colour plus a text label (FR4.1).
+ */
 data class MapMarker(
     val id: String,
-    @StringRes val titleRes: Int,
-    @StringRes val descriptionRes: Int,
+    val siteName: String,
     val position: Coordinates,
-    val siteName: String? = null,
+    val condition: SiteCondition,
 )
+
+internal fun ObservationSite.toMapMarker(): MapMarker =
+    MapMarker(id = id, siteName = name, position = position, condition = condition)
 
 /**
  * A one-off request to move the camera. [id] makes two requests for the same
@@ -34,6 +42,7 @@ data class CameraRequest(
 
 data class MapUiState(
     val markers: List<MapMarker> = emptyList(),
+    val outlines: List<MapOutline> = emptyList(),
     val selectedMarkerId: String? = null,
     val cameraRequest: CameraRequest? = null,
     val sitesUnavailable: Boolean = false,
@@ -44,26 +53,41 @@ data class MapUiState(
 /**
  * State holder for the map destination.
  *
- * The original test marker remains visible until the session site list loads.
+ * Pins are the sites from [SiteRepository]: Firestore for a signed-in UM user, the
+ * demo sites otherwise. The map is empty until they load. Water-body outlines from
+ * [WaterBodyRepository] are drawn under the pins when they exist.
  */
 @HiltViewModel
-class MapViewModel @Inject constructor(private val sites: SiteRepository) : ViewModel() {
-    private val _uiState = MutableStateFlow(MapUiState(markers = DemoMapMarkers.ALL))
+class MapViewModel @Inject constructor(
+    private val sites: SiteRepository,
+    private val waterBodies: WaterBodyRepository,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
     private var nextRequestId = 0L
 
+    /** Loads the pins and the outlines. An outline failure never hides the pins. */
     suspend fun refreshSites() {
+        loadSites()
+        loadOutlines()
+    }
+
+    private suspend fun loadOutlines() {
+        val outlines = try {
+            waterBodies.getWaterBodies().mapNotNull { it.toMapOutlineOrNull() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // Outlines are context only; the pins and Browse sites still work without them.
+            emptyList()
+        }
+        _uiState.update { it.copy(outlines = outlines) }
+    }
+
+    private suspend fun loadSites() {
         try {
-            val markers = sites.getSites().map { site ->
-                MapMarker(
-                    id = site.id,
-                    titleRes = R.string.map_test_marker_title,
-                    descriptionRes = R.string.map_test_marker_description,
-                    position = site.position,
-                    siteName = site.name,
-                )
-            }
+            val markers = sites.getSites().map(ObservationSite::toMapMarker)
             _uiState.update { state ->
                 state.copy(
                     markers = markers,

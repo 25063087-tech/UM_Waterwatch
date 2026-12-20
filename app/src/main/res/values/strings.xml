@@ -7,8 +7,8 @@
     <string name="nav_me">Me</string>
     <string name="map_title">Map</string>
     <string name="map_recenter">Back to start position</string>
-    <string name="map_test_marker_title">Test marker (demo)</string>
-    <string name="map_test_marker_description">Temporary demo point for testing the map. This is not a UM monitoring site.</string>
+    <!-- Pin label on the map: site name, then its condition (Good, Watch, Concern, No data). -->
+    <string name="map_pin_label">%1$s: %2$s</string>
     <string name="map_coordinates">%1$.5f, %2$.5f</string>
     <string name="map_close_marker">Close marker details</string>
     <string name="observation_title">Log an Observation</string>

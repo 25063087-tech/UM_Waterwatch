@@ -42,7 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.edu.um.waterwatch.R
+import my.edu.um.waterwatch.core.ui.components.ConditionBadge
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
+import my.edu.um.waterwatch.sites.DemoSiteRepository
 
 @Composable
 fun MapScreen(
@@ -56,7 +58,7 @@ fun MapScreen(
     LaunchedEffect(attempts) { viewModel.refreshSites() }
     if (showSites) {
         SitePicker(
-            markers = state.markers.filter { it.siteName != null },
+            markers = state.markers,
             unavailable = state.sitesUnavailable,
             onRetry = { attempts++ },
             onDismiss = { showSites = false },
@@ -70,7 +72,7 @@ fun MapScreen(
     Box(modifier = modifier.fillMaxSize()) {
         MapLibreMap(
             markers = state.markers,
-            markerColour = MaterialTheme.colorScheme.primary,
+            outlines = state.outlines,
             cameraRequest = state.cameraRequest,
             onCameraRequestHandled = viewModel::onCameraRequestHandled,
             onMarkerClick = viewModel::onMarkerSelected,
@@ -143,23 +145,15 @@ private fun MarkerCard(marker: MapMarker, onDismiss: () -> Unit, onOpenSite: () 
                     .padding(start = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(marker.siteName ?: stringResource(marker.titleRes), style = MaterialTheme.typography.titleMedium)
-                if (marker.siteName == null) {
-                    Text(
-                        stringResource(marker.descriptionRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(marker.siteName, style = MaterialTheme.typography.titleMedium)
+                ConditionBadge(marker.condition)
                 Text(
                     stringResource(R.string.map_coordinates, marker.position.latitude, marker.position.longitude),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (marker.siteName != null) {
-                    TextButton(onClick = onOpenSite, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.site_details))
-                    }
+                TextButton(onClick = onOpenSite, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.site_details))
                 }
             }
             IconButton(onClick = onDismiss) {
@@ -190,7 +184,14 @@ private fun SitePicker(
                             onClick = { onSelect(marker.id) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
-                            Text(requireNotNull(marker.siteName))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(marker.siteName, modifier = Modifier.weight(1f))
+                                ConditionBadge(marker.condition)
+                            }
                         }
                     }
                 }
@@ -209,6 +210,10 @@ private fun SitePicker(
 @Composable
 private fun MapOverlayPreview() {
     WaterWatchTheme {
-        MapOverlay(selectedMarker = DemoMapMarkers.TEST_MARKER, onRecenter = {}, onDismissMarker = {})
+        MapOverlay(
+            selectedMarker = DemoSiteRepository.DEMO_SITES.first().toMapMarker(),
+            onRecenter = {},
+            onDismissMarker = {},
+        )
     }
 }

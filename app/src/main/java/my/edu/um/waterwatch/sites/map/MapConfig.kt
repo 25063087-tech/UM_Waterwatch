@@ -1,6 +1,5 @@
 package my.edu.um.waterwatch.sites.map
 
-import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.Coordinates
 
 /** Map settings. Change the style or start position here only. */
@@ -15,21 +14,4 @@ object MapConfig {
     const val FOCUS_ZOOM = 16.0
 
     const val CAMERA_ANIMATION_MS = 800
-}
-
-/**
- * TEMPORARY DEMO DATA. Remove when real sites come from [my.edu.um.waterwatch.sites.SiteRepository].
- *
- * This is not a UM monitoring site. It sits at the initial map centre so it
- * adds no new coordinate to the project.
- */
-object DemoMapMarkers {
-    val TEST_MARKER = MapMarker(
-        id = "demo-test-marker",
-        titleRes = R.string.map_test_marker_title,
-        descriptionRes = R.string.map_test_marker_description,
-        position = MapConfig.INITIAL_CENTER,
-    )
-
-    val ALL = listOf(TEST_MARKER)
 }
