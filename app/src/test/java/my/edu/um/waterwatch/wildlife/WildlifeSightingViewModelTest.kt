@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.core.photos.FakePhotoStore
 import my.edu.um.waterwatch.sites.ObservationSite
 import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
 import org.junit.After
@@ -40,6 +41,7 @@ class WildlifeSightingViewModelTest {
     private val onSite = SharedLocation.Located(nearSite, origin, 40.0)
     private val offSite = SharedLocation.Located(farSite, origin, 450.0)
     private val sightings = FakeSightingRepository()
+    private val photos = FakePhotoStore()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -49,7 +51,7 @@ class WildlifeSightingViewModelTest {
 
     /** A view model whose location was imported from an observation page within 100 m. */
     private fun viewModel(location: SharedLocation = onSite) =
-        WildlifeSightingViewModel(sightings, clock).apply { onSharedLocationChanged(location) }
+        WildlifeSightingViewModel(sightings, photos, clock).apply { onSharedLocationChanged(location) }
 
     // Species selection
 
@@ -130,28 +132,35 @@ class WildlifeSightingViewModelTest {
     // Photo
 
     @Test
-    fun photo_isOptional_pickReplaceCancelAndRemove() {
+    fun photo_isOptional_pickReplaceCancelAndRemove() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onSpeciesSelected("demo_frog")
         assertTrue(vm.uiState.value.canSubmit)
+        val first = FakePhotoStore.keptLinkFor("content://photo/1")
+        val second = FakePhotoStore.keptLinkFor("content://photo/2")
 
         vm.onPhotoPicked("content://photo/1")
+        advanceUntilIdle()
         vm.onPhotoPicked("content://photo/2")
-        assertEquals("content://photo/2", vm.uiState.value.form.photoUri)
+        advanceUntilIdle()
+        assertEquals(second, vm.uiState.value.form.photoUri)
 
         vm.onPhotoPicked(null) // Picker cancelled.
-        assertEquals("content://photo/2", vm.uiState.value.form.photoUri)
+        assertEquals(second, vm.uiState.value.form.photoUri)
 
         vm.onPhotoRemoved()
+        advanceUntilIdle()
         assertNull(vm.uiState.value.form.photoUri)
         assertTrue(vm.uiState.value.canSubmit)
+        // The replaced and the removed copy are both deleted from app storage.
+        assertEquals(listOf(first, second), photos.discarded)
     }
 
     // Location shared with the observation page
 
     @Test
     fun beforeAnyLocationIsImported_submitIsBlocked() {
-        val vm = WildlifeSightingViewModel(sightings, clock)
+        val vm = WildlifeSightingViewModel(sightings, photos, clock)
         vm.onSpeciesSelected("demo_bird")
         assertEquals(SharedLocation.Locating, vm.uiState.value.location)
         assertFalse(vm.uiState.value.canSubmit)
@@ -214,6 +223,7 @@ class WildlifeSightingViewModelTest {
         vm.onSpeciesSelected("demo_turtle")
         vm.onCountChanged("3")
         vm.onPhotoPicked("content://photo/9")
+        advanceUntilIdle()
 
         vm.submit()
         assertTrue(vm.uiState.value.isSubmitting)
@@ -222,7 +232,7 @@ class WildlifeSightingViewModelTest {
         val sighting = sightings.submitted.single()
         assertEquals("demo_turtle", sighting.speciesId)
         assertEquals(3, sighting.count)
-        assertEquals("content://photo/9", sighting.photoUri)
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/9"), sighting.photoUri)
         assertEquals(fixedNow, sighting.deviceTime)
         val attached = sighting.location
         assertEquals("far", attached.siteId)

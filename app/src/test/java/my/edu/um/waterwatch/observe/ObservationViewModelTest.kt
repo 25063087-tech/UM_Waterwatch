@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.core.photos.FakePhotoStore
 import my.edu.um.waterwatch.observe.model.LitterAmount
 import my.edu.um.waterwatch.observe.model.Observation
 import my.edu.um.waterwatch.observe.model.Presence
@@ -52,7 +53,9 @@ class ObservationViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ObservationViewModel(location, sites, observations, clock)
+    private val photos = FakePhotoStore()
+
+    private fun viewModel() = ObservationViewModel(location, sites, observations, photos, clock)
 
     private fun ObservationViewModel.fillChecklist() {
         onColourSelected(WaterColour.Brown)
@@ -245,13 +248,15 @@ class ObservationViewModelTest {
         advanceUntilIdle()
         vm.fillChecklist()
         vm.onPhotoPicked("content://photo/7")
+        advanceUntilIdle()
         vm.onNoteChanged("  Oily sheen near drain  ")
 
         vm.submit()
         advanceUntilIdle()
 
         val stored = observations.submitted.single()
-        assertEquals("content://photo/7", stored.photoUri)
+        // The app's own copy is stored, not the picker's temporary link.
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/7"), stored.photoUri)
         assertEquals("Oily sheen near drain", stored.note)
     }
 
@@ -378,7 +383,7 @@ class ObservationViewModelTest {
     fun retryAfterFailure_withNoChanges_resendsTheSameIdAndDeviceTime() = runTest(dispatcher) {
         val clock = MutableClock(fixedNow)
         observations.failure = IllegalStateException("network")
-        val vm = ObservationViewModel(location, sites, observations, clock)
+        val vm = ObservationViewModel(location, sites, observations, photos, clock)
         vm.onLocationPermissionResult(granted = true)
         advanceUntilIdle()
         vm.fillChecklist()
@@ -489,16 +494,61 @@ class ObservationViewModelTest {
     @Test
     fun cancellingThePicker_keepsTheCurrentPhoto_andRemoveClearsIt() = runTest(dispatcher) {
         val vm = viewModel()
+        val kept = FakePhotoStore.keptLinkFor("content://photo/1")
 
         vm.onPhotoPicked(null)
         assertNull(vm.uiState.value.form.photoUri)
 
         vm.onPhotoPicked("content://photo/1")
+        advanceUntilIdle()
         vm.onPhotoPicked(null)
-        assertEquals("content://photo/1", vm.uiState.value.form.photoUri)
+        assertEquals(kept, vm.uiState.value.form.photoUri)
 
         vm.onPhotoRemoved()
+        advanceUntilIdle()
         assertNull(vm.uiState.value.form.photoUri)
+        assertEquals(listOf(kept), photos.discarded)
+    }
+
+    @Test
+    fun replacingThePhoto_deletesTheOldCopy() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.onPhotoPicked("content://photo/1")
+        advanceUntilIdle()
+        vm.onPhotoPicked("content://photo/2")
+        advanceUntilIdle()
+
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/2"), vm.uiState.value.form.photoUri)
+        assertEquals(listOf(FakePhotoStore.keptLinkFor("content://photo/1")), photos.discarded)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeRead_isNotAttached() = runTest(dispatcher) {
+        photos.unreadable += "content://photo/gone"
+        val vm = viewModel()
+
+        vm.onPhotoPicked("content://photo/gone")
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.form.photoUri)
+    }
+
+    @Test
+    fun aSubmittedPhoto_isKept_forTheUploadQueue() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.onPhotoPicked("content://photo/3")
+        advanceUntilIdle()
+
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/3"), observations.submitted.single().photoUri)
+        assertTrue(photos.discarded.isEmpty())
+        assertNull(vm.uiState.value.form.photoUri) // The next form starts without it.
     }
 
     @Test

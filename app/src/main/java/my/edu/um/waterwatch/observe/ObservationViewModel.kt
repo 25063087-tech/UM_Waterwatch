@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.nearestSite
+import my.edu.um.waterwatch.core.photos.PhotoStore
 import my.edu.um.waterwatch.observe.model.LitterAmount
 import my.edu.um.waterwatch.observe.model.Observation
 import my.edu.um.waterwatch.observe.model.Presence
@@ -37,12 +38,14 @@ class ObservationViewModel @Inject constructor(
     private val locationProvider: LocationProvider,
     private val siteRepository: SiteRepository,
     private val observationRepository: ObservationRepository,
+    private val photoStore: PhotoStore,
     private val clock: Clock,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ObservationUiState())
     val uiState: StateFlow<ObservationUiState> = _uiState.asStateFlow()
 
     private var locationJob: Job? = null
+    private var photoJob: Job? = null
 
     /**
      * The observation whose last submission failed. Retrying while the user has
@@ -128,18 +131,42 @@ class ObservationViewModel @Inject constructor(
 
     fun onDeadFishSelected(value: Presence) = updateForm { copy(deadFish = value) }
 
-    /** [uri] is null when the user cancels the picker; the current photo is kept. */
+    /**
+     * [uri] is null when the user cancels the picker; the current photo is kept.
+     * The photo is copied into app storage first ([PhotoStore]), so it can still be
+     * read, and uploaded, after the app restarts. A photo that cannot be read is
+     * not attached.
+     */
     fun onPhotoPicked(uri: String?) {
-        if (uri != null) updateForm { copy(photoUri = uri) }
+        if (uri == null || _uiState.value.isSubmitting) return
+        photoJob?.cancel()
+        photoJob = viewModelScope.launch {
+            val kept = photoStore.keep(uri) ?: return@launch
+            if (_uiState.value.isSubmitting) {
+                photoStore.discard(kept)
+                return@launch
+            }
+            val replaced = _uiState.value.form.photoUri
+            updateForm { copy(photoUri = kept) }
+            replaced?.let { photoStore.discard(it) }
+        }
     }
 
-    fun onPhotoRemoved() = updateForm { copy(photoUri = null) }
+    fun onPhotoRemoved() {
+        val removed = _uiState.value.form.photoUri ?: return
+        if (_uiState.value.isSubmitting) return
+        photoJob?.cancel()
+        updateForm { copy(photoUri = null) }
+        viewModelScope.launch { photoStore.discard(removed) }
+    }
 
     fun onNoteChanged(note: String) = updateForm { copy(note = note.take(ObservationForm.NOTE_MAX_LENGTH)) }
 
     fun submit() {
         val state = _uiState.value
         if (!state.canSubmit) return
+        // A photo still being copied would otherwise land on the next, empty form.
+        photoJob?.cancel()
         val checklist = state.form.toChecklistOrNull() ?: return
         val fix = (state.locationStatus as? LocationStatus.Available)?.coordinates ?: return
         val option = state.selectedSite ?: return
