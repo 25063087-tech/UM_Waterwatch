@@ -47,6 +47,17 @@ class SiteConditionMappingTest {
     }
 
     @Test
+    fun seededDemoSite_isMarkedDemo_andARealSiteIsNot() {
+        assertEquals(true, site.copy(demo = true).toObservationSite().demo)
+        assertEquals(false, site.copy(demo = false).toObservationSite().demo)
+    }
+
+    @Test
+    fun builtInDemoSites_areAllMarkedDemo() {
+        assertEquals(true, DemoSiteRepository.DEMO_SITES.all { it.demo })
+    }
+
+    @Test
     fun aSiteTheFunctionHasNotScoredYet_readsAsNoData() {
         val stored = mapOf<String, Any?>(
             SiteFields.NAME to site.name,

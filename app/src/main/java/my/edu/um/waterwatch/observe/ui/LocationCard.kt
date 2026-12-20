@@ -135,11 +135,14 @@ private fun SiteContent(
         )
     }
     SitePicker(options, onSiteSelected, enabled)
-    Text(
-        stringResource(R.string.location_demo_sites),
-        style = MaterialTheme.typography.labelSmall,
-        color = colours.onSurfaceVariant,
-    )
+    // Only test data is labelled as such; a real UM site never gets this note.
+    if (selected.site.demo) {
+        Text(
+            stringResource(R.string.location_demo_sites),
+            style = MaterialTheme.typography.labelSmall,
+            color = colours.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

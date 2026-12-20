@@ -31,4 +31,4 @@ class SessionSiteRepository @Inject constructor(
 }
 
 internal fun Site.toObservationSite(): ObservationSite =
-    ObservationSite(id = id, name = name, position = position, condition = condition)
+    ObservationSite(id = id, name = name, position = position, condition = condition, demo = demo)

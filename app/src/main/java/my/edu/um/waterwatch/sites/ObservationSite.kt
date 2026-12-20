@@ -10,10 +10,13 @@ import my.edu.um.waterwatch.core.model.SiteCondition
  *
  * @property condition Written by the site condition function (Track 2). Sites it has
  *   not scored, and the demo sites, are [SiteCondition.NO_DATA].
+ * @property demo True for test data: the built-in demo sites, and Firestore sites the
+ *   seed script wrote with `demo: true`. The Log screen says so for these sites only.
  */
 data class ObservationSite(
     val id: String,
     val name: String,
     val position: Coordinates,
     val condition: SiteCondition = SiteCondition.NO_DATA,
+    val demo: Boolean = false,
 )
