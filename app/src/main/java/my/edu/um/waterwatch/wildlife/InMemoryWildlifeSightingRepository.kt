@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,12 +23,13 @@ class InMemoryWildlifeSightingRepository @Inject constructor() : WildlifeSightin
     private val stored = LinkedHashMap<String, WildlifeSighting>()
     private val history = MutableStateFlow<List<WildlifeSighting>>(emptyList())
 
-    override suspend fun submit(sighting: WildlifeSighting) {
+    override suspend fun submit(sighting: WildlifeSighting): SaveOutcome {
         delay(SIMULATED_LATENCY_MS)
         mutex.withLock {
             stored[sighting.localId] = sighting
             history.value = stored.values.toList()
         }
+        return SaveOutcome.DEMO_ONLY
     }
 
     /**

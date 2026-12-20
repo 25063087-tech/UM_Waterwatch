@@ -1,5 +1,6 @@
 package my.edu.um.waterwatch.observe
 
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.observe.model.Observation
 
 /**
@@ -12,7 +13,7 @@ import my.edu.um.waterwatch.observe.model.Observation
  */
 interface ObservationRepository {
     /**
-     * Stores [observation]. Returns normally on success and throws on failure.
+     * Stores [observation] and says where it ended up. Throws on failure.
      */
-    suspend fun submit(observation: Observation)
+    suspend fun submit(observation: Observation): SaveOutcome
 }

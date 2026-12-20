@@ -1,5 +1,6 @@
 package my.edu.um.waterwatch.observe
 
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.location.GeoDistance
 import my.edu.um.waterwatch.core.location.OffSitePolicy
 import my.edu.um.waterwatch.core.model.Coordinates
@@ -43,6 +44,8 @@ data class SubmissionReceipt(
     val siteName: String,
     val distanceM: Double,
     val offSite: Boolean,
+    /** Whether the server has it, it is waiting on the phone, or it is demo-only. */
+    val outcome: SaveOutcome,
 )
 
 sealed interface SubmissionState {

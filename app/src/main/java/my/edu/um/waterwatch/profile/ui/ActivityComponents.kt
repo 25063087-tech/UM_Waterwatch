@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -169,6 +170,7 @@ fun ObservationHistoryCard(item: ObservationHistoryItem, modifier: Modifier = Mo
                 if (item.offSite) {
                     StatusLine(Icons.Filled.Warning, stringResource(R.string.history_off_site), MaterialTheme.colorScheme.error)
                 }
+                if (item.waitingToSync) WaitingToSyncLine()
             }
             item.photoUri?.let { Thumbnail(it) }
         }
@@ -235,10 +237,21 @@ fun WildlifeHistoryCard(item: WildlifeHistoryItem, modifier: Modifier = Modifier
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (item.waitingToSync) WaitingToSyncLine()
             }
             item.photoUri?.let { Thumbnail(it) }
         }
     }
+}
+
+/** Shown while a saved record is still on the phone and the server does not have it yet (NFR2). */
+@Composable
+private fun WaitingToSyncLine() {
+    StatusLine(
+        Icons.Filled.Refresh,
+        stringResource(R.string.history_waiting_to_sync),
+        MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** A small photo. Shows nothing if the image can no longer be read. */

@@ -1,6 +1,7 @@
 package my.edu.um.waterwatch.observe
 
 import kotlinx.coroutines.test.runTest
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.model.Coordinates
 import my.edu.um.waterwatch.observe.model.LitterAmount
 import my.edu.um.waterwatch.observe.model.Observation
@@ -33,6 +34,11 @@ class InMemoryObservationRepositoryTest {
         note = null,
         photoUri = null,
     )
+
+    @Test
+    fun demoStorage_neverClaimsTheServerHasIt() = runTest {
+        assertEquals(SaveOutcome.DEMO_ONLY, InMemoryObservationRepository().submit(observation("a")))
+    }
 
     @Test
     fun storesSubmissions_andResubmittingTheSameLocalIdKeepsOneCopy() = runTest {

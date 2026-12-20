@@ -59,6 +59,7 @@ import my.edu.um.waterwatch.observe.ui.ChecklistSection
 import my.edu.um.waterwatch.observe.ui.LocationCard
 import my.edu.um.waterwatch.observe.ui.NoteField
 import my.edu.um.waterwatch.observe.ui.PhotoAttachment
+import my.edu.um.waterwatch.observe.ui.SaveOutcomeNote
 import my.edu.um.waterwatch.observe.ui.formatDistance
 import my.edu.um.waterwatch.observe.ui.titleRes
 import my.edu.um.waterwatch.sites.DemoSiteRepository
@@ -312,11 +313,7 @@ private fun SuccessDialog(receipt: SubmissionReceipt, onDismiss: () -> Unit) {
                 if (receipt.offSite) {
                     Text(stringResource(R.string.success_off_site), color = MaterialTheme.colorScheme.error)
                 }
-                Text(
-                    stringResource(R.string.success_local_only),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SaveOutcomeNote(receipt.outcome)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.success_confirm)) } },

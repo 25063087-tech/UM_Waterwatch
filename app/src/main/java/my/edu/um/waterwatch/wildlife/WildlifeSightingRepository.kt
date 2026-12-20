@@ -1,5 +1,6 @@
 package my.edu.um.waterwatch.wildlife
 
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
 
 /**
@@ -10,6 +11,6 @@ import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
  * the app binds [InMemoryWildlifeSightingRepository].
  */
 interface WildlifeSightingRepository {
-    /** Stores [sighting]. Returns normally on success and throws on failure. */
-    suspend fun submit(sighting: WildlifeSighting)
+    /** Stores [sighting] and says where it ended up. Throws on failure. */
+    suspend fun submit(sighting: WildlifeSighting): SaveOutcome
 }

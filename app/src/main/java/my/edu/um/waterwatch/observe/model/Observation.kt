@@ -19,6 +19,8 @@ import java.time.Instant
  *   [my.edu.um.waterwatch.core.location.OffSitePolicy].
  * @property deviceTime Clock time on the device when the user submitted.
  *   This is never a server timestamp.
+ * @property waitingToSync True while the saved record is still on the phone and the
+ *   server has not received it (NFR2). Only Firestore records can be waiting.
  * @property photoUri Local content URI from the photo picker. Uploading it to
  *   Cloud Storage and storing the resulting reference is not implemented.
  */
@@ -32,4 +34,5 @@ data class Observation(
     val deviceTime: Instant,
     val note: String?,
     val photoUri: String?,
+    val waitingToSync: Boolean = false,
 )

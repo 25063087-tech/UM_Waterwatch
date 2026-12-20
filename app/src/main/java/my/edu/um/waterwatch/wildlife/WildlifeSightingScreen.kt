@@ -45,6 +45,7 @@ import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.Coordinates
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
 import my.edu.um.waterwatch.observe.ui.PhotoAttachment
+import my.edu.um.waterwatch.observe.ui.SaveOutcomeNote
 import my.edu.um.waterwatch.observe.ui.formatDistance
 import my.edu.um.waterwatch.sites.DemoSiteRepository
 import my.edu.um.waterwatch.wildlife.model.WildlifeSpeciesCatalog
@@ -275,11 +276,7 @@ private fun SuccessDialog(receipt: SightingReceipt, onDismiss: () -> Unit) {
                 if (receipt.offSite) {
                     Text(stringResource(R.string.wildlife_success_off_site), color = MaterialTheme.colorScheme.error)
                 }
-                Text(
-                    stringResource(R.string.success_local_only),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                SaveOutcomeNote(receipt.outcome)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.wildlife_success_confirm)) } },
