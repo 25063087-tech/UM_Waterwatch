@@ -161,13 +161,14 @@ class ObservationViewModel @Inject constructor(
 
         viewModelScope.launch {
             val outcome = try {
-                observationRepository.submit(observation)
+                val saved = observationRepository.submit(observation)
                 SubmissionState.Success(
                     SubmissionReceipt(
                         localId = observation.localId,
                         siteName = option.site.name,
                         distanceM = observation.distanceFromSiteM,
                         offSite = observation.offSiteFlag,
+                        outcome = saved,
                     ),
                 )
             } catch (e: CancellationException) {

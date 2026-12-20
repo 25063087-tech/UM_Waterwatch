@@ -99,7 +99,7 @@ class WildlifeSightingViewModel @Inject constructor(
 
         viewModelScope.launch {
             val outcome = try {
-                sightingRepository.submit(sighting)
+                val saved = sightingRepository.submit(sighting)
                 WildlifeSubmissionState.Success(
                     SightingReceipt(
                         localId = sighting.localId,
@@ -108,6 +108,7 @@ class WildlifeSightingViewModel @Inject constructor(
                         siteName = location.site.name,
                         distanceM = location.distanceM,
                         offSite = location.isOffSite,
+                        outcome = saved,
                     ),
                 )
             } catch (e: CancellationException) {

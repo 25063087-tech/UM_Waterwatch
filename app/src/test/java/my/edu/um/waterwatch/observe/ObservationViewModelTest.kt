@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.model.Coordinates
 import my.edu.um.waterwatch.observe.model.LitterAmount
@@ -340,6 +341,37 @@ class ObservationViewModelTest {
         assertEquals(1, observations.submitted.size)
     }
 
+    // NFR2: say whether the server has the report
+
+    @Test
+    fun receipt_saysTheServerHasIt_whenTheServerConfirmed() = runTest(dispatcher) {
+        assertEquals(SaveOutcome.SAVED_TO_SERVER, submitOnceAndGetReceipt().outcome)
+    }
+
+    @Test
+    fun receipt_saysWaitingToSync_whenTheWriteIsOnlyQueuedOnThePhone() = runTest(dispatcher) {
+        observations.outcome = SaveOutcome.WAITING_TO_SYNC
+
+        assertEquals(SaveOutcome.WAITING_TO_SYNC, submitOnceAndGetReceipt().outcome)
+    }
+
+    @Test
+    fun receipt_saysDemoOnly_inDemoMode() = runTest(dispatcher) {
+        observations.outcome = SaveOutcome.DEMO_ONLY
+
+        assertEquals(SaveOutcome.DEMO_ONLY, submitOnceAndGetReceipt().outcome)
+    }
+
+    private fun TestScope.submitOnceAndGetReceipt(): SubmissionReceipt {
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+        return (vm.uiState.value.submission as SubmissionState.Success).receipt
+    }
+
     // NFR2: a retry must never create a second record
 
     @Test
@@ -518,12 +550,14 @@ private class FakeObservationRepository : ObservationRepository {
     var calls = 0
     var failure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
+    var outcome = SaveOutcome.SAVED_TO_SERVER
 
-    override suspend fun submit(observation: Observation) {
+    override suspend fun submit(observation: Observation): SaveOutcome {
         calls++
         attempts += observation
         gate?.await()
         failure?.let { throw it }
         submitted += observation
+        return outcome
     }
 }

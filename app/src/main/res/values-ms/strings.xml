@@ -36,6 +36,7 @@
     <string name="history_no_issues">Tiada masalah dilaporkan</string>
     <string name="history_issues">Dilaporkan: %1$s</string>
     <string name="history_off_site">Luar tapak</string>
+    <string name="history_waiting_to_sync">Menunggu penyegerakan</string>
     <string name="history_photo_description">Foto yang dilampirkan pada rekod ini</string>
     <string name="history_wildlife_title">Penampakan hidupan liar</string>
     <string name="history_wildlife_note">Diasingkan daripada pemerhatian air dan tidak dikira dalam ringkasan.</string>
@@ -121,7 +122,10 @@
     <string name="success_title">Pemerhatian dihantar</string>
     <string name="success_body">Direkodkan di %1$s, %2$s dari tapak.</string>
     <string name="success_off_site">Ditanda sebagai luar tapak kerana anda berada lebih 100 m jauhnya.</string>
-    <string name="success_local_only">Disimpan pada peranti ini sahaja. Penyegerakan dalam talian belum disambungkan.</string>
+    <string name="success_local_only">Mod demo: disimpan pada peranti ini sahaja dan dipadam apabila aplikasi ditutup.</string>
+    <!-- NFR2: after Submit, say whether the server has the report or it is still waiting on the phone. -->
+    <string name="sync_saved_to_server">Dihantar ke UM WaterWatch.</string>
+    <string name="sync_waiting">Disimpan pada telefon anda. Pelayan belum mengesahkannya, jadi ia akan dihantar secara automatik apabila anda dalam talian.</string>
     <string name="success_confirm">Catat lagi</string>
     <string name="dismiss">Tutup</string>
 

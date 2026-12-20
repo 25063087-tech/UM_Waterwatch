@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.observe.model.Observation
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,12 +23,13 @@ class InMemoryObservationRepository @Inject constructor() : ObservationRepositor
     private val stored = LinkedHashMap<String, Observation>()
     private val history = MutableStateFlow<List<Observation>>(emptyList())
 
-    override suspend fun submit(observation: Observation) {
+    override suspend fun submit(observation: Observation): SaveOutcome {
         delay(SIMULATED_LATENCY_MS)
         mutex.withLock {
             stored[observation.localId] = observation
             history.value = stored.values.toList()
         }
+        return SaveOutcome.DEMO_ONLY
     }
 
     /**

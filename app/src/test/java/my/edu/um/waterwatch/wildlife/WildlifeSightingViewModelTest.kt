@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import my.edu.um.waterwatch.R
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.model.Coordinates
 import my.edu.um.waterwatch.sites.ObservationSite
 import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
@@ -243,6 +244,21 @@ class WildlifeSightingViewModelTest {
     }
 
     @Test
+    fun receipt_saysWhereTheSightingEndedUp() = runTest(dispatcher) {
+        SaveOutcome.entries.forEach { expected ->
+            sightings.outcome = expected
+            val vm = viewModel(onSite)
+            vm.onSpeciesSelected("demo_frog")
+
+            vm.submit()
+            advanceUntilIdle()
+
+            val receipt = (vm.uiState.value.submission as WildlifeSubmissionState.Success).receipt
+            assertEquals(expected, receipt.outcome)
+        }
+    }
+
+    @Test
     fun repeatedTaps_submitOnce_andFormIsLockedWhileSubmitting() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         sightings.gate = gate
@@ -356,12 +372,14 @@ private class FakeSightingRepository : WildlifeSightingRepository {
     var calls = 0
     var failure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
+    var outcome = SaveOutcome.SAVED_TO_SERVER
 
-    override suspend fun submit(sighting: WildlifeSighting) {
+    override suspend fun submit(sighting: WildlifeSighting): SaveOutcome {
         calls++
         attemptedIds += sighting.localId
         gate?.await()
         failure?.let { throw it }
         submitted += sighting
+        return outcome
     }
 }

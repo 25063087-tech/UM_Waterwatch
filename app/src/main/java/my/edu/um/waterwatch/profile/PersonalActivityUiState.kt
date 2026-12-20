@@ -40,6 +40,8 @@ data class ObservationHistoryItem(
     val siteName: String?,
     val checklist: WaterChecklist,
     val offSite: Boolean,
+    /** Saved on the phone but not yet received by the server (NFR2). */
+    val waitingToSync: Boolean = false,
     val photoUri: String?,
 )
 
@@ -50,6 +52,8 @@ data class WildlifeHistoryItem(
     val count: Int,
     val siteName: String?,
     val photoUri: String?,
+    /** Saved on the phone but not yet received by the server (NFR2). */
+    val waitingToSync: Boolean = false,
 )
 
 /** The activity part of the Me tab. The profile card has its own [ProfileViewModel]. */

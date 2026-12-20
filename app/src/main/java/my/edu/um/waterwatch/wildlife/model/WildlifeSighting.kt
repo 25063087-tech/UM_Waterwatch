@@ -18,6 +18,8 @@ import java.time.Instant
  * @property photoUri Local content URI from the photo picker. Uploading it is
  *   not implemented.
  * @property location Site and fix, imported from the observation page.
+ * @property waitingToSync True while the saved record is still on the phone and the
+ *   server has not received it (NFR2). Only Firestore records can be waiting.
  * @property deviceTime Clock time on the device when the user submitted. This
  *   is never a server timestamp.
  */
@@ -28,6 +30,7 @@ data class WildlifeSighting(
     val photoUri: String?,
     val location: SightingLocation,
     val deviceTime: Instant,
+    val waitingToSync: Boolean = false,
 )
 
 /**
