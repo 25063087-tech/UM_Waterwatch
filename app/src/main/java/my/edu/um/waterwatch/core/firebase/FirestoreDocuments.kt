@@ -4,8 +4,11 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +50,39 @@ suspend fun Task<Void>.awaitOrQueued() {
         // Queued in the local cache; the SDK sends it when it can.
     }
 }
+
+/**
+ * Creates the record at this device-generated id, once (NFR2).
+ *
+ * firestore.rules allow only a create on observations and sightings, so writing an
+ * id that already exists is refused with PERMISSION_DENIED. That happens when an
+ * earlier attempt reached the server but its answer was lost (the SDK resends the
+ * write, or the user taps Retry). In that case the record is already saved, so a
+ * refusal is treated as success when the server holds a document at this id owned
+ * by [ownerUid]. Any other refusal, or a check that cannot reach the server, is
+ * thrown to the caller.
+ *
+ * @param ownerField The field holding the writer's uid, for example `uid`.
+ */
+suspend fun DocumentReference.createOnce(data: Map<String, Any?>, ownerField: String, ownerUid: String) {
+    try {
+        set(data).awaitOrQueued()
+    } catch (refusal: FirebaseFirestoreException) {
+        if (refusal.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw refusal
+        val stored = try {
+            get(Source.SERVER).await()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            throw refusal
+        }
+        if (!isAlreadySavedBy(stored.exists(), stored.getString(ownerField), ownerUid)) throw refusal
+    }
+}
+
+/** The decision in [createOnce], on plain values so it can be unit tested without Firebase. */
+internal fun isAlreadySavedBy(exists: Boolean, storedOwner: String?, ownerUid: String): Boolean =
+    exists && storedOwner == ownerUid
 
 /**
  * Emits the query's results now and on every change, including the user's own writes

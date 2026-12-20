@@ -4,7 +4,7 @@ import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
-import my.edu.um.waterwatch.core.firebase.awaitOrQueued
+import my.edu.um.waterwatch.core.firebase.createOnce
 import my.edu.um.waterwatch.core.firebase.decodeEach
 import my.edu.um.waterwatch.core.firebase.snapshotFlow
 import my.edu.um.waterwatch.core.model.firestore.FirestoreCollections
@@ -32,8 +32,11 @@ class FirestoreObservationRepository @Inject constructor(
         val db = checkNotNull(session.firestore) { "Firebase is not configured in this build" }
         db.collection(FirestoreCollections.OBSERVATIONS)
             .document(observation.localId)
-            .set(ObservationCodec.encode(observation.toStored(uid), FieldValue.serverTimestamp()))
-            .awaitOrQueued()
+            .createOnce(
+                data = ObservationCodec.encode(observation.toStored(uid), FieldValue.serverTimestamp()),
+                ownerField = ObservationFields.UID,
+                ownerUid = uid,
+            )
     }
 
     /** [uid]'s observations, oldest first, including ones not yet synced. */

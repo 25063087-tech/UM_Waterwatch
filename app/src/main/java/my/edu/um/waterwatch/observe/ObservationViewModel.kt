@@ -44,6 +44,14 @@ class ObservationViewModel @Inject constructor(
 
     private var locationJob: Job? = null
 
+    /**
+     * The observation whose last submission failed. Retrying while the user has
+     * changed nothing sends this exact record again, with the same localId (the
+     * Firestore document id) and deviceTime, so a retry can never create a second
+     * document (NFR2). Cleared on success.
+     */
+    private var failedObservation: Observation? = null
+
     fun onLocationPermissionResult(granted: Boolean) {
         if (granted) {
             refreshLocation()
@@ -136,7 +144,7 @@ class ObservationViewModel @Inject constructor(
         val fix = (state.locationStatus as? LocationStatus.Available)?.coordinates ?: return
         val option = state.selectedSite ?: return
 
-        val observation = Observation(
+        val entered = Observation(
             localId = UUID.randomUUID().toString(),
             siteId = option.site.id,
             checklist = checklist,
@@ -147,6 +155,8 @@ class ObservationViewModel @Inject constructor(
             note = state.form.normalizedNote,
             photoUri = state.form.photoUri,
         )
+        val observation = failedObservation?.takeIf { it.hasSameContentAs(entered) } ?: entered
+        failedObservation = observation
         _uiState.update { it.copy(submission = SubmissionState.Submitting) }
 
         viewModelScope.launch {
@@ -165,6 +175,7 @@ class ObservationViewModel @Inject constructor(
             } catch (_: Exception) {
                 SubmissionState.Failed
             }
+            if (outcome is SubmissionState.Success) failedObservation = null
             _uiState.update {
                 if (outcome is SubmissionState.Success) {
                     it.copy(form = ObservationForm(), submission = outcome)
@@ -188,3 +199,10 @@ class ObservationViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * True when both describe the same report: everything the user entered and the
+ * location it was made at. The generated localId and the submit time are ignored.
+ */
+internal fun Observation.hasSameContentAs(other: Observation): Boolean =
+    copy(localId = other.localId, deviceTime = other.deviceTime) == other
