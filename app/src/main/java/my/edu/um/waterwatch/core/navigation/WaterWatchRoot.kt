@@ -11,6 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import my.edu.um.waterwatch.auth.AuthGateViewModel
 import my.edu.um.waterwatch.auth.GateState
 import my.edu.um.waterwatch.auth.ui.AuthLoadingScreen
+import my.edu.um.waterwatch.auth.ui.ForgotPasswordScreen
 import my.edu.um.waterwatch.auth.ui.LoginScreen
 import my.edu.um.waterwatch.auth.ui.NotUmAccountScreen
 import my.edu.um.waterwatch.auth.ui.SignUpScreen
@@ -20,6 +21,7 @@ import my.edu.um.waterwatch.auth.ui.VerifyEmailScreen
 object AuthRoutes {
     const val LOGIN = "auth/login"
     const val SIGN_UP = "auth/signup"
+    const val FORGOT_PASSWORD = "auth/forgot"
 }
 
 /**
@@ -67,11 +69,15 @@ private fun AuthNavHost(onContinueAsGuest: () -> Unit, modifier: Modifier = Modi
         composable(AuthRoutes.LOGIN) {
             LoginScreen(
                 onCreateAccount = { navController.navigate(AuthRoutes.SIGN_UP) { launchSingleTop = true } },
+                onForgotPassword = { navController.navigate(AuthRoutes.FORGOT_PASSWORD) { launchSingleTop = true } },
                 onContinueAsGuest = onContinueAsGuest,
             )
         }
         composable(AuthRoutes.SIGN_UP) {
             SignUpScreen(onBackToLogin = { navController.popBackStack(AuthRoutes.LOGIN, inclusive = false) })
+        }
+        composable(AuthRoutes.FORGOT_PASSWORD) {
+            ForgotPasswordScreen(onBackToLogin = { navController.popBackStack(AuthRoutes.LOGIN, inclusive = false) })
         }
     }
 }
