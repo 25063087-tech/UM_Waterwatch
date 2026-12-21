@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.tasks.await
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.core.model.UmEmail
+import my.edu.um.waterwatch.core.notifications.AlertSubscriptions
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,6 +29,7 @@ import javax.inject.Singleton
 @Singleton
 class FirebaseAuthRepository @Inject constructor(
     private val session: FirebaseSession,
+    private val alerts: AlertSubscriptions,
 ) : AuthRepository {
 
     override val authState: Flow<AuthState>
@@ -89,6 +91,7 @@ class FirebaseAuthRepository @Inject constructor(
     }
 
     override fun signOut() {
+        alerts.detach()
         session.auth?.signOut()
     }
 

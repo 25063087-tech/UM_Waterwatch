@@ -19,6 +19,7 @@ import my.edu.um.waterwatch.core.model.UserRole
 import my.edu.um.waterwatch.core.session.RequireRole
 import my.edu.um.waterwatch.core.session.RoleViewModel
 import my.edu.um.waterwatch.events.EventsScreen
+import my.edu.um.waterwatch.incident.IncidentScreen
 import my.edu.um.waterwatch.observe.ObservationScreen
 import my.edu.um.waterwatch.observe.ObservationViewModel
 import my.edu.um.waterwatch.profile.PersonalActivityScreen
@@ -34,6 +35,9 @@ object LogRoutes {
     const val WILDLIFE = "log/wildlife"
 }
 
+internal const val INCIDENT_REPORT = "incident/report"
+internal const val INCIDENT_ALL = "incident/all"
+internal const val INCIDENT_LIST = "incident/list"
 internal const val MAP_HOME = "map/home"
 internal const val ME_HOME = "me/home"
 internal const val ROLE_MANAGEMENT = "me/admin/roles"
@@ -54,9 +58,23 @@ fun WaterWatchNavHost(
     ) {
         navigation(route = TopLevelDestination.Map.route, startDestination = MAP_HOME) {
             composable(MAP_HOME) {
-                MapScreen(onOpenSite = { siteId ->
-                    navController.navigate("map/site/${Uri.encode(siteId)}") { launchSingleTop = true }
-                })
+                MapScreen(
+                    onOpenSite = { siteId ->
+                        navController.navigate("map/site/${Uri.encode(siteId)}") { launchSingleTop = true }
+                    },
+                    onReportIncident = {
+                        navController.navigate(INCIDENT_REPORT) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(INCIDENT_REPORT) {
+                IncidentScreen(onBack = { navController.popBackStack() })
+            }
+            composable(INCIDENT_ALL) {
+                IncidentScreen(onBack = { navController.popBackStack() }, startOnReports = true, startOnAll = true)
+            }
+            composable(INCIDENT_LIST) {
+                IncidentScreen(onBack = { navController.popBackStack() }, startOnReports = true)
             }
             composable(SITE_PAGE, arguments = listOf(navArgument(SITE_ID_ARG) { type = NavType.StringType })) {
                 SitePageScreen(onBack = { navController.popBackStack() })

@@ -49,6 +49,7 @@ fun MapScreen(
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = hiltViewModel(),
     onOpenSite: (String) -> Unit = {},
+    onReportIncident: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var attempts by remember { mutableIntStateOf(0) }
@@ -78,6 +79,12 @@ fun MapScreen(
             contentDescription = stringResource(R.string.map_title),
             modifier = Modifier.fillMaxSize(),
         )
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onReportIncident,
+            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.map_report_incident))
+        }
         MapOverlay(
             selectedMarker = state.selectedMarker,
             onRecenter = viewModel::onRecenterRequested,

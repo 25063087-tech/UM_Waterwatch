@@ -1,0 +1,13 @@
+<resources>
+    <string name="map_report_incident">Laporkan insiden</string>
+    <string name="event_qr_description">Kod QR untuk daftar masuk ke acara ini</string>
+    <string name="event_qr_unavailable">Kod QR tidak dapat dipaparkan.</string>
+    <string name="event_scan_action">Imbas kod QR untuk daftar masuk</string>
+    <string name="event_scan_prompt">Halakan kamera ke kod QR penganjur</string>
+    <string name="alert_events">Acara</string>
+    <string name="alert_incidents">Kemas kini insiden</string>
+    <string name="alert_enable">Aktifkan pemberitahuan acara dan insiden</string>
+    <string name="alert_new_event">Pendaftaran untuk acara kampus baharu telah dibuka.</string>
+    <string name="alert_new_incident">Insiden baharu telah dilaporkan. Ikuti prosedur tindakan pasukan anda.</string>
+    <string name="alert_resolved">Insiden yang anda laporkan telah diselesaikan.</string>
+</resources>

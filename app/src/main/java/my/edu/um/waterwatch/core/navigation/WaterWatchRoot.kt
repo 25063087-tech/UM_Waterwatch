@@ -36,6 +36,8 @@ object AuthRoutes {
 fun WaterWatchRoot(
     modifier: Modifier = Modifier,
     viewModel: AuthGateViewModel = hiltViewModel(),
+    pendingAlert: String? = null,
+    onAlertHandled: () -> Unit = {},
 ) {
     val gate by viewModel.gateState.collectAsStateWithLifecycle()
     when (val state = gate) {
@@ -55,6 +57,8 @@ fun WaterWatchRoot(
         is GateState.NotUmAccount -> NotUmAccountScreen(state.email, onSignOut = viewModel::signOut, modifier = modifier)
         is GateState.Main -> WaterWatchApp(
             signedIn = state.signedIn,
+            pendingAlert = pendingAlert,
+            onAlertHandled = onAlertHandled,
             onRequestSignIn = viewModel::requestSignIn,
             onSignOut = viewModel::signOut,
             modifier = modifier,

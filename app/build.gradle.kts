@@ -68,9 +68,9 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.kotlinx.coroutines.play.services)
-    if (file("google-services.json").exists()) {
-        implementation(libs.firebase.storage)
-    }
+    implementation(libs.firebase.storage)
+    implementation(libs.firebase.messaging)
+    implementation(libs.zxing.embedded)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
