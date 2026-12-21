@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR1.3: roles -->
+    <string name="roles_manage_entry_title">Manage roles</string>
+    <string name="roles_manage_entry_body">Promote a user to steward, or return them to member.</string>
+    <string name="roles_title">Manage roles</string>
+    <string name="roles_subtitle">Enter a UM email to change what that person can do in the app. They see the change after they sign in again.</string>
+    <string name="roles_new_role_label">New role</string>
+    <string name="roles_role_member">Member</string>
+    <string name="roles_role_steward">Steward</string>
+    <string name="roles_role_admin">Admin</string>
+    <string name="roles_apply">Apply role</string>
+    <string name="roles_apply_progress">Applying…</string>
+    <string name="roles_success">%1$s is now: %2$s.</string>
+    <string name="roles_error_not_found">No user with that email has signed up yet.</string>
+    <string name="roles_error_denied">Only admins can change roles.</string>
+    <string name="roles_error_network">No internet connection. Try again.</string>
+    <string name="roles_error_not_available">Role changes are not available yet.</string>
+    <string name="roles_error_unknown">Something went wrong. Try again.</string>
+    <string name="roles_no_access_title">Admins only</string>
+    <string name="roles_no_access_body">You don\'t have access to this screen.</string>
+    <string name="roles_back">Back</string>
+</resources>

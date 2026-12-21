@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR1.3: roles. Malay text to be checked by a native speaker, and the word for "steward"
+         made to match the rest of the app. -->
+    <string name="roles_manage_entry_title">Urus peranan</string>
+    <string name="roles_manage_entry_body">Naikkan pengguna kepada penjaga, atau kembalikan kepada ahli.</string>
+    <string name="roles_title">Urus peranan</string>
+    <string name="roles_subtitle">Masukkan e-mel UM untuk mengubah apa yang boleh dilakukan orang itu dalam aplikasi. Perubahan akan kelihatan selepas mereka log masuk semula.</string>
+    <string name="roles_new_role_label">Peranan baharu</string>
+    <string name="roles_role_member">Ahli</string>
+    <string name="roles_role_steward">Penjaga</string>
+    <string name="roles_role_admin">Pentadbir</string>
+    <string name="roles_apply">Guna peranan</string>
+    <string name="roles_apply_progress">Menggunakan…</string>
+    <string name="roles_success">%1$s kini: %2$s.</string>
+    <string name="roles_error_not_found">Tiada pengguna dengan e-mel itu yang telah mendaftar.</string>
+    <string name="roles_error_denied">Hanya pentadbir boleh menukar peranan.</string>
+    <string name="roles_error_network">Tiada sambungan internet. Cuba lagi.</string>
+    <string name="roles_error_not_available">Pertukaran peranan belum tersedia.</string>
+    <string name="roles_error_unknown">Ada masalah. Cuba lagi.</string>
+    <string name="roles_no_access_title">Pentadbir sahaja</string>
+    <string name="roles_no_access_body">Anda tidak mempunyai akses ke skrin ini.</string>
+    <string name="roles_back">Kembali</string>
+</resources>

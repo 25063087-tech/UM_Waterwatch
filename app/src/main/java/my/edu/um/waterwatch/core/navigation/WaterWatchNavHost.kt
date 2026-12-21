@@ -13,6 +13,11 @@ import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
+import my.edu.um.waterwatch.auth.ui.NoAccessScreen
+import my.edu.um.waterwatch.auth.ui.RoleManagementScreen
+import my.edu.um.waterwatch.core.model.UserRole
+import my.edu.um.waterwatch.core.session.RequireRole
+import my.edu.um.waterwatch.core.session.RoleViewModel
 import my.edu.um.waterwatch.events.EventsScreen
 import my.edu.um.waterwatch.observe.ObservationScreen
 import my.edu.um.waterwatch.observe.ObservationViewModel
@@ -30,6 +35,8 @@ object LogRoutes {
 }
 
 internal const val MAP_HOME = "map/home"
+internal const val ME_HOME = "me/home"
+internal const val ROLE_MANAGEMENT = "me/admin/roles"
 internal const val SITE_PAGE = "map/site/{$SITE_ID_ARG}"
 
 @Composable
@@ -78,12 +85,31 @@ fun WaterWatchNavHost(
         composable(TopLevelDestination.Events.route) {
             EventsScreen()
         }
-        composable(TopLevelDestination.Me.route) {
-            PersonalActivityScreen(
-                signedIn = signedIn,
-                onRequestSignIn = onRequestSignIn,
-                onSignOut = onSignOut,
-            )
+        navigation(route = TopLevelDestination.Me.route, startDestination = ME_HOME) {
+            composable(ME_HOME) {
+                val roleViewModel: RoleViewModel = hiltViewModel()
+                val role by roleViewModel.role.collectAsState()
+                // Only an admin is offered role management (FR1.3, TC-14). The server enforces it too.
+                val openRoleManagement: (() -> Unit)? = if (role == UserRole.ADMIN) {
+                    { navController.navigate(ROLE_MANAGEMENT) { launchSingleTop = true } }
+                } else {
+                    null
+                }
+                PersonalActivityScreen(
+                    signedIn = signedIn,
+                    onRequestSignIn = onRequestSignIn,
+                    onSignOut = onSignOut,
+                    onManageRoles = openRoleManagement,
+                )
+            }
+            composable(ROLE_MANAGEMENT) {
+                RequireRole(
+                    minimum = UserRole.ADMIN,
+                    fallback = { NoAccessScreen(onBack = { navController.popBackStack() }) },
+                ) {
+                    RoleManagementScreen(onBack = { navController.popBackStack() })
+                }
+            }
         }
     }
 }
