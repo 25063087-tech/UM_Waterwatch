@@ -68,6 +68,18 @@ interface AuthRepository {
     suspend fun sendVerificationEmail(): AuthResult<Unit>
 
     /**
+     * FR1.2: sends a password reset link to a UM email. Refuses non-UM emails before
+     * contacting Firebase.
+     *
+     * A failure with [AuthError.InvalidCredentials] means Firebase said no account has this
+     * email. Firebase only says so when its email enumeration protection is off; with it on,
+     * an unknown email looks like success.
+     *
+     * The default body keeps other implementations (for example fakes in tests) compiling.
+     */
+    suspend fun sendPasswordReset(email: String): AuthResult<Unit> = AuthResult.Failure(AuthError.NotAvailable)
+
+    /**
      * Asks Firebase for the user's latest verification status. When the email has
      * just been verified, also refreshes the ID token so Firestore sees `email_verified`.
      *

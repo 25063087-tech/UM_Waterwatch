@@ -30,6 +30,7 @@ import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
 fun LoginScreen(
     onCreateAccount: () -> Unit,
     onContinueAsGuest: () -> Unit,
+    onForgotPassword: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
@@ -42,6 +43,7 @@ fun LoginScreen(
         onSubmit = viewModel::submit,
         onCreateAccount = onCreateAccount,
         onContinueAsGuest = onContinueAsGuest,
+        onForgotPassword = onForgotPassword,
         modifier = modifier,
     )
 }
@@ -55,6 +57,7 @@ private fun LoginContent(
     onSubmit: () -> Unit,
     onCreateAccount: () -> Unit,
     onContinueAsGuest: () -> Unit,
+    onForgotPassword: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focus = LocalFocusManager.current
@@ -95,6 +98,9 @@ private fun LoginContent(
             onClick = submit,
             enabled = !state.isSubmitting,
         )
+        TextButton(onClick = onForgotPassword, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.auth_forgot_button))
+        }
         TextButton(onClick = onCreateAccount, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.auth_go_to_sign_up))
         }
@@ -119,7 +125,7 @@ private fun LoginPreview() {
         LoginContent(
             state = LoginUiState(email = "ali@siswa.um.edu.my"),
             onEmailChange = {}, onPasswordChange = {}, onTogglePassword = {}, onSubmit = {},
-            onCreateAccount = {}, onContinueAsGuest = {},
+            onCreateAccount = {}, onContinueAsGuest = {}, onForgotPassword = {},
         )
     }
 }
