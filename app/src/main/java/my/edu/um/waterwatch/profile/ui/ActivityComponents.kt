@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import my.edu.um.waterwatch.R
@@ -258,7 +259,9 @@ private fun WaitingToSyncLine() {
 @Composable
 private fun Thumbnail(uri: String) {
     val context = LocalContext.current
+    val uploaded = uri.startsWith("https://")
     val image by produceState<ImageBitmap?>(initialValue = null, uri) {
+        if (uploaded) return@produceState // Loaded from the web below.
         value = withContext(Dispatchers.IO) { decodePreview(context, uri.toUri(), maxEdgePx = THUMBNAIL_PX) }
     }
     val shape = RoundedCornerShape(10.dp)
@@ -268,6 +271,14 @@ private fun Thumbnail(uri: String) {
             .clip(shape),
     ) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.matchParentSize()) {}
+        if (uploaded) {
+            AsyncImage(
+                model = uri,
+                contentDescription = stringResource(R.string.history_photo_description),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         image?.let {
             Image(
                 bitmap = it,

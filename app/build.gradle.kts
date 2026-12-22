@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,12 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services) apply false
 }
+
+// Web address of the photo service (tools/drive-photos). Shared privately, like
+// google-services.json. Without it the app builds and photos stay on the phone.
+val photoUploadUrl: String = rootProject.file("local.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("photo.upload.url") }
+    .orEmpty().trim()
 
 android {
     namespace = "my.edu.um.waterwatch"
@@ -19,6 +27,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "PHOTO_UPLOAD_URL", "\"$photoUploadUrl\"")
     }
 
     buildTypes {
@@ -37,6 +46,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
