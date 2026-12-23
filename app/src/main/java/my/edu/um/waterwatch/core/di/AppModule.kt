@@ -11,6 +11,8 @@ import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.PlatformLocationProvider
 import my.edu.um.waterwatch.core.photos.AppPhotoStore
 import my.edu.um.waterwatch.core.photos.PhotoStore
+import my.edu.um.waterwatch.core.photos.PhotoUploadQueue
+import my.edu.um.waterwatch.core.photos.WorkManagerPhotoUploadQueue
 import my.edu.um.waterwatch.core.ui.theme.SharedPreferencesThemeRepository
 import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
 import my.edu.um.waterwatch.observe.SessionObservationRepository
@@ -68,6 +70,10 @@ abstract class AppModule {
     /** Copies picked photos into app storage so offline reports keep them (NFR2). */
     @Binds
     abstract fun bindPhotoStore(impl: AppPhotoStore): PhotoStore
+
+    /** Uploads those copies in the background once the report is on the server (NFR2). */
+    @Binds
+    abstract fun bindPhotoUploadQueue(impl: WorkManagerPhotoUploadQueue): PhotoUploadQueue
 
     /** Device-only appearance setting; not part of any future Firestore data. */
     @Binds

@@ -22,8 +22,8 @@ import my.edu.um.waterwatch.core.model.WaterSmell as StoredSmell
 
 /**
  * The document for [observation] by [uid]. The form's localId becomes the document
- * id, so a retry writes the same document (NFR2). The photo is not uploaded yet,
- * so photoUrl stays null.
+ * id, so a retry writes the same document (NFR2). The photo is uploaded
+ * afterwards (core/photos), so photoUrl starts as null.
  */
 fun Observation.toStored(uid: String): StoredObservation = StoredObservation(
     id = localId,

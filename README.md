@@ -10,8 +10,8 @@ Firestore collections are owned by Track 6 and described in [docs/firestore-sche
 |---|---|---|
 | Sign-up, login, UM email verification, profile (FR1.1) | Done | `auth/`, `profile/` |
 | Bottom navigation: Map, Log, Events, Me | Done | `core/navigation/` |
-| Water observation checklist, GPS, nearest site, 100 m off-site flag (FR2.1) | Done; photos are not uploaded yet | `observe/` |
-| Wildlife sighting (FR2.2) | Done; photos are not uploaded yet | `wildlife/` |
+| Water observation checklist, GPS, nearest site, 100 m off-site flag (FR2.1) | Done; photos upload to Google Drive | `observe/` |
+| Wildlife sighting (FR2.2) | Done; photos upload to Google Drive | `wildlife/` |
 | Me tab history and counts (FR2.3) | Done; clean-ups joined waits for events | `profile/` |
 | Map with site pins and Browse sites (FR4.1) | Partial: no condition colours, water-body outlines or Report incident button yet | `sites/map/` |
 | Site page and steward readings (FR4.2, FR4.3) | Done (Track 5) | `sites/page/`, `sites/readings/` |
@@ -25,7 +25,7 @@ Firestore collections are owned by Track 6 and described in [docs/firestore-sche
 - Firebase Authentication and Cloud Firestore
 - MapLibre Native with the OpenFreeMap Liberty style (no API key or billing)
 - Android's own location service (no Play services location)
-- WorkManager is a dependency for the planned photo upload queue; it is not used yet
+- WorkManager for the photo upload queue. Photos go to Google Drive, because Firebase Storage needs the paid plan. Set it up with [tools/drive-photos](tools/drive-photos/README.md); without it the app works and photos stay on the phone
 - Gradle Kotlin DSL
 
 ## How the code is organised
