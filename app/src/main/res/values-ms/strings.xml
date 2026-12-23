@@ -69,7 +69,7 @@
     <string name="location_open_settings">Buka tetapan</string>
     <string name="location_change_site">Tukar tapak</string>
     <string name="location_refresh">Muat semula lokasi</string>
-    <string name="location_demo_sites">Tapak demo untuk ujian. Ini bukan tapak sebenar UM.</string>
+    <string name="location_demo_sites">Data demo untuk ujian. Bukan keadaan air sebenar.</string>
     <string name="distance_metres">%1$d m</string>
     <string name="distance_kilometres">%1$.1f km</string>
 

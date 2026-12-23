@@ -69,7 +69,7 @@
     <string name="location_open_settings">Open settings</string>
     <string name="location_change_site">Change site</string>
     <string name="location_refresh">Refresh location</string>
-    <string name="location_demo_sites">Demo sites for testing. These are not real UM sites.</string>
+    <string name="location_demo_sites">Demo data for testing. Not real water conditions.</string>
     <string name="distance_metres">%1$d m</string>
     <string name="distance_kilometres">%1$.1f km</string>
 
