@@ -16,7 +16,8 @@
 
 const FOLDER_NAME = 'UM WaterWatch photos';
 const FIREBASE_PROJECTS = ['um-waterwatch-dev'];
-const COLLECTIONS = ['observations', 'sightings'];
+/** Where photos may be added, and the field that names each report's owner. */
+const OWNER_FIELDS = { observations: 'uid', sightings: 'uid', incidents: 'reporterUid' };
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 
 /** Run this once in the editor: it asks for permission and creates the folder. */
@@ -40,7 +41,7 @@ function doPost(e) {
 }
 
 function savePhoto(request) {
-  if (!COLLECTIONS.includes(request.collection)) return 'NO collection';
+  if (!Object.keys(OWNER_FIELDS).includes(request.collection)) return 'NO collection';
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(request.id)) return 'NO id';
 
   const refusal = checkReport(request.collection, request.id, request.token);
@@ -87,7 +88,8 @@ function checkReport(collection, id, token) {
 
   // Firestore accepted the token, so its claims are genuine and can be trusted from here.
   const fields = JSON.parse(response.getContentText()).fields || {};
-  if (!fields.uid || fields.uid.stringValue !== claims.sub) return 'NO not yours';
+  const owner = fields[OWNER_FIELDS[collection]];
+  if (!owner || owner.stringValue !== claims.sub) return 'NO not yours';
   if (fields.photoUrl && fields.photoUrl.stringValue) return 'NO has a photo';
   return null;
 }

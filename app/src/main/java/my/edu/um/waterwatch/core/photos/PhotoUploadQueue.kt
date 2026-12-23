@@ -2,6 +2,7 @@ package my.edu.um.waterwatch.core.photos
 
 import kotlinx.coroutines.CancellationException
 import my.edu.um.waterwatch.core.model.firestore.FirestoreCollections
+import my.edu.um.waterwatch.core.model.firestore.IncidentFields
 import my.edu.um.waterwatch.core.model.firestore.ObservationFields
 import my.edu.um.waterwatch.core.model.firestore.SightingFields
 
@@ -9,6 +10,7 @@ import my.edu.um.waterwatch.core.model.firestore.SightingFields
 enum class PhotoRecord(val collection: String, val ownerField: String, val linkField: String) {
     OBSERVATION(FirestoreCollections.OBSERVATIONS, ObservationFields.UID, ObservationFields.PHOTO_URL),
     SIGHTING(FirestoreCollections.SIGHTINGS, SightingFields.UID, SightingFields.PHOTO_URL),
+    INCIDENT(FirestoreCollections.INCIDENTS, IncidentFields.REPORTER_UID, IncidentFields.PHOTO_URL),
 }
 
 /**

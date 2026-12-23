@@ -1,6 +1,6 @@
 # Photo service (Google Drive)
 
-**Owner:** Track 3. Stores observation and wildlife photos in one Google Drive folder, because Firebase Storage needs the paid plan.
+**Owner:** Track 3. Stores observation, wildlife and incident photos in one Google Drive folder, because Firebase Storage needs the paid plan.
 
 `Code.gs` is a Google Apps Script web app. The app sends it a photo after the report has reached Firestore, and gets a link back that it stores in `photoUrl`.
 
@@ -31,7 +31,7 @@ The script reads the report from Firestore using the sender's own Firebase sign-
 
 ## Limits to know about
 
-- **Photos are not private.** Anyone who has a photo's link can open it. Do not use this for anything sensitive.
+- **Photos are not private.** Anyone who has a photo's link can open it, without signing in. This includes incident photos: only the reporter and admins can read the report that holds the link, but the link itself is not protected. Do not use this for anything sensitive.
 - **The script's owner is trusted.** Sign-in tokens pass through the script. It never stores or logs them, but whoever owns it could change that.
 - The link format (`drive.google.com/thumbnail`) is not documented by Google and could change.
 - Google limits how much a script may run per day. That is enough for a pilot, not for a public launch.
