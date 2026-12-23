@@ -13,6 +13,8 @@
     <string name="incident_release">Pelepasan haiwan</string>
     <string name="incident_other">Lain-lain</string>
     <string name="incident_photo_optional">Foto (pilihan)</string>
+    <string name="incident_photo_privacy">Sesiapa yang mempunyai pautan boleh melihat foto ini. Elakkan wajah dan maklumat peribadi.</string>
+    <string name="incident_photo_disabled">Muat naik foto tidak tersedia dalam versi ini. Anda masih boleh menghantar laporan.</string>
     <string name="incident_locate">Gunakan lokasi semasa saya</string>
     <string name="incident_position">Lokasi · %1$.5f, %2$.5f</string>
     <string name="incident_description">Terangkan kejadian dan lokasinya</string>
@@ -24,7 +26,8 @@
     <string name="incident_submit_failed">Laporan gagal disimpan. Semak foto dan cuba lagi. Anda juga boleh membuang foto.</string>
     <string name="incident_confirmed">Laporan diterima. Foto dimuat naik secara berasingan.</string>
     <string name="incident_queued">Menunggu pengesahan pelayan. Pasukan mungkin belum menerima laporan ini.</string>
-    <string name="incident_photo_not_queued">Semak status laporan di bawah. Foto gagal ditambahkan ke baris gilir.</string>
+    <string name="incident_photo_not_queued">Laporan diterima tanpa foto.</string>
+    <string name="incident_queued_without_photo">Menunggu pengesahan pelayan. Foto tidak dapat dilampirkan.</string>
     <string name="incident_photo_pending">Menunggu muat naik foto</string>
     <string name="incident_photo_failed">Muat naik foto gagal</string>
     <string name="incident_cached">Hanya laporan anda yang tersimpan dipaparkan. Kemas kini akan dipaparkan apabila disambungkan.</string>

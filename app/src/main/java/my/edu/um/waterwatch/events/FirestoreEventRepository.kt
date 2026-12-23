@@ -9,12 +9,14 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.core.firebase.decodeEach
 import my.edu.um.waterwatch.core.firebase.schemaData
@@ -43,6 +45,16 @@ object EventModule {
             ?: DemoEventRepository(clock)
 }
 
+// A stale token must not block cached events offline. Admin writes still require a fresh claim.
+internal suspend fun eventAdminForDisplay(readRole: suspend () -> String?): Boolean =
+    try {
+        withTimeoutOrNull(3_000L) { readRole() } == UserRole.ADMIN.wire
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        false
+    }
+
 private class FirestoreEventRepository(
     private val session: FirebaseSession,
     private val db: FirebaseFirestore,
@@ -67,7 +79,7 @@ private class FirestoreEventRepository(
     override fun observe(): Flow<EventsData> =
         checkNotNull(session.observeUser()).flatMapLatest { user ->
             val uid = user?.takeIf(session::canWrite)?.uid ?: return@flatMapLatest flowOf(EventsData())
-            val admin = session.readingRole(uid) == UserRole.ADMIN.wire
+            val admin = eventAdminForDisplay { session.readingRole(uid) }
             val mine = db.collectionGroup(FirestoreCollections.REGISTRATIONS)
                 .whereEqualTo(RegistrationFields.UID, uid)
             combine(events.orderBy(EventFields.START).snapshotFlow(), mine.snapshotFlow()) { all, own ->

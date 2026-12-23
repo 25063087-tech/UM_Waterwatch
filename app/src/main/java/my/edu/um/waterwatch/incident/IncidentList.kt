@@ -7,17 +7,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,8 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import coil.compose.AsyncImage
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.tasks.await
 import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.Incident
 import my.edu.um.waterwatch.core.model.IncidentAssignee
@@ -70,7 +69,13 @@ internal fun IncidentList(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(report.type.label()), style = MaterialTheme.typography.titleMedium)
                     Text(format.format(report.deviceTime), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(report.status.label()), color = MaterialTheme.colorScheme.primary)
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(
+                            stringResource(report.status.label()),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                     report.assignedTo?.let { Text(stringResource(it.label())) }
                     if (pending) Text(stringResource(R.string.incident_queued))
                     if (state.uid != null && report.demo) Text(stringResource(R.string.incident_sample))
@@ -148,27 +153,16 @@ private fun ReportPhoto(report: Incident, uid: String?) {
         }
         return
     }
-    // Never load an arbitrary URL or a local URI supplied through a Firestore document.
-    val model by produceState<Any?>(null, uid, url) {
-        value = try {
-            if (uid == null && report.demo) url else {
-                val ref = photoRef(report.reporterUid, report.id)
-                check(url == ref.toString())
-                ref.getBytes(3L * 1024 * 1024).await()
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            false
-        }
-    }
-    when (model) {
-        null -> CircularProgressIndicator()
-        false -> Text(stringResource(R.string.site_photo_unavailable))
-        else -> AsyncImage(
+    val model = report.displayPhotoUrl(uid)
+    var failed by remember(uid, url) { mutableStateOf(false) }
+    if (model == null || failed) {
+        Text(stringResource(R.string.site_photo_unavailable))
+    } else {
+        AsyncImage(
             model = model,
             contentDescription = stringResource(R.string.history_photo_description),
             modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+            onError = { failed = true },
         )
     }
 }

@@ -7,6 +7,8 @@ import my.edu.um.waterwatch.core.model.IncidentHistoryEntry
 import my.edu.um.waterwatch.core.model.IncidentStatus
 import my.edu.um.waterwatch.core.model.IncidentType
 import my.edu.um.waterwatch.core.model.UserRole
+import my.edu.um.waterwatch.observe.rankSitesByDistance
+import my.edu.um.waterwatch.sites.ObservationSite
 import java.time.Instant
 import java.util.UUID
 
@@ -24,12 +26,15 @@ internal data class IncidentForm(
             position.longitude in -180.0..180.0 && description.isNotBlank() &&
             description.length <= DESCRIPTION_LIMIT
 
-    fun report(uid: String, time: Instant): Incident {
+    fun report(uid: String, time: Instant, sites: List<ObservationSite> = emptyList()): Incident {
         require(ready && uid.isNotBlank())
+        val fix = requireNotNull(position)
+        val nearest = rankSitesByDistance(fix, sites).firstOrNull()
         return Incident(
             id = id,
             type = requireNotNull(type),
-            position = requireNotNull(position),
+            position = fix,
+            siteId = nearest?.takeUnless { it.isOffSite }?.site?.id,
             description = description.trim(),
             reporterUid = uid,
             deviceTime = time,

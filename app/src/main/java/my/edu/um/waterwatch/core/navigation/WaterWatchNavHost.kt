@@ -36,8 +36,6 @@ object LogRoutes {
 }
 
 internal const val INCIDENT_REPORT = "incident/report"
-internal const val INCIDENT_ALL = "incident/all"
-internal const val INCIDENT_LIST = "incident/list"
 internal const val MAP_HOME = "map/home"
 internal const val ME_HOME = "me/home"
 internal const val ROLE_MANAGEMENT = "me/admin/roles"
@@ -69,12 +67,6 @@ fun WaterWatchNavHost(
             }
             composable(INCIDENT_REPORT) {
                 IncidentScreen(onBack = { navController.popBackStack() })
-            }
-            composable(INCIDENT_ALL) {
-                IncidentScreen(onBack = { navController.popBackStack() }, startOnReports = true, startOnAll = true)
-            }
-            composable(INCIDENT_LIST) {
-                IncidentScreen(onBack = { navController.popBackStack() }, startOnReports = true)
             }
             composable(SITE_PAGE, arguments = listOf(navArgument(SITE_ID_ARG) { type = NavType.StringType })) {
                 SitePageScreen(onBack = { navController.popBackStack() })

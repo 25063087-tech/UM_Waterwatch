@@ -4,10 +4,4 @@
     <string name="event_qr_unavailable">Could not display the QR code.</string>
     <string name="event_scan_action">Scan check-in QR</string>
     <string name="event_scan_prompt">Point your camera at the organiser’s QR code</string>
-    <string name="alert_events">Events</string>
-    <string name="alert_incidents">Incident updates</string>
-    <string name="alert_enable">Enable event and incident notifications</string>
-    <string name="alert_new_event">A new campus event is open for registration.</string>
-    <string name="alert_new_incident">A new incident has been reported. Follow your team’s response procedure.</string>
-    <string name="alert_resolved">An incident you reported has been resolved.</string>
 </resources>

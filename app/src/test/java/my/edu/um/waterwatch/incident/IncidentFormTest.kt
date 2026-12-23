@@ -5,6 +5,7 @@ import my.edu.um.waterwatch.core.model.IncidentAssignee
 import my.edu.um.waterwatch.core.model.IncidentStatus
 import my.edu.um.waterwatch.core.model.IncidentType
 import my.edu.um.waterwatch.core.model.firestore.IncidentCodec
+import my.edu.um.waterwatch.sites.ObservationSite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,6 +13,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import kotlin.math.PI
 
 class IncidentFormTest {
     private val time = Instant.parse("2026-01-01T10:00:00Z")
@@ -22,6 +24,35 @@ class IncidentFormTest {
     )
     private val report = form.report("reporter", time)
     private val team = IncidentAssignee.JPPHB
+
+    @Test
+    fun nearestSiteWithinRangeSurvivesCodec() {
+        val farther = ObservationSite("farther", "Lake", Coordinates(3.1207, 101.64))
+        val closer = ObservationSite("closer", "Stream", Coordinates(3.1202, 101.64))
+        val linked = form.report("reporter", time, listOf(farther, closer))
+        assertEquals(closer.id, linked.siteId)
+        val stored = IncidentCodec.decode(linked.id, IncidentCodec.encode(linked, java.util.Date.from(time)))
+        assertEquals(closer.id, stored.siteId)
+    }
+
+    @Test
+    fun siteAtExactlyOneHundredMetresIsIncludedButOneCentimetreFartherIsNot() {
+        val origin = form.copy(position = Coordinates(0.0, 0.0))
+        fun siteNorth(metres: Double): ObservationSite {
+            val latitude = metres / 6_371_000.0 * (180.0 / PI)
+            return ObservationSite("north", "Lake", Coordinates(latitude, 0.0))
+        }
+
+        assertEquals("north", origin.report("reporter", time, listOf(siteNorth(100.0))).siteId)
+        assertNull(origin.report("reporter", time, listOf(siteNorth(100.01))).siteId)
+    }
+
+    @Test
+    fun aReportWithoutAvailableSitesKeepsItsCoordinatesAndNoSiteId() {
+        val unlinked = form.report("reporter", time, emptyList())
+        assertEquals(form.position, unlinked.position)
+        assertNull(unlinked.siteId)
+    }
 
     @Test
     fun validatesEvidenceAndCoordinatesWithoutRequiringAnUnsafePhoto() {

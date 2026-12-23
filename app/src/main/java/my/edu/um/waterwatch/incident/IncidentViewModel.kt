@@ -29,7 +29,7 @@ internal data class IncidentState(
     val loadFailed: Boolean = false,
     val busy: Boolean = false,
     val message: Int? = null,
-    val reportsOpen: Boolean? = null,
+    val reportsOpen: Boolean = false,
     val waitingFor: String? = null,
 )
 
@@ -120,16 +120,18 @@ internal class IncidentViewModel @Inject constructor(
         val current = state.value
         if (!current.form.ready || current.busy) return
         perform(current, R.string.incident_submit_failed) {
-            val message = when (repository.submit(current.form, current.uid)) {
+            val receipt = repository.submit(current.form, current.uid)
+            val message = when (receipt) {
                 Receipt.CONFIRMED -> R.string.incident_confirmed
                 Receipt.QUEUED -> R.string.incident_queued
                 Receipt.DEMO -> R.string.incident_demo
-                Receipt.PHOTO_NOT_QUEUED -> R.string.incident_photo_not_queued
+                Receipt.CONFIRMED_WITHOUT_PHOTO -> R.string.incident_photo_not_queued
+                Receipt.QUEUED_WITHOUT_PHOTO -> R.string.incident_queued_without_photo
             }
             mutable.update {
                 if (it.uid != current.uid) it else it.copy(
                     form = IncidentForm(), reportsOpen = true, message = message, locationMessage = null,
-                    waitingFor = if (message == R.string.incident_queued) current.form.id else null,
+                    waitingFor = if (receipt.pending) current.form.id else null,
                 )
             }
         }

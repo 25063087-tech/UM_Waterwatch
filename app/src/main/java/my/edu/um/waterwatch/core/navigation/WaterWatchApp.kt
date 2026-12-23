@@ -1,18 +1,14 @@
 package my.edu.um.waterwatch.core.navigation
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import my.edu.um.waterwatch.core.notifications.Alert
-import my.edu.um.waterwatch.core.notifications.NotificationPermission
 
 /**
  * The four tabs.
@@ -28,8 +24,6 @@ fun WaterWatchApp(
     signedIn: Boolean = false,
     onRequestSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {},
-    pendingAlert: String? = null,
-    onAlertHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -38,33 +32,8 @@ fun WaterWatchApp(
         ?.map { it.route }
         ?.firstOrNull { route -> TopLevelDestination.entries.any { it.route == route } }
 
-    // The payload can select a screen, never a Firestore document or an arbitrary route.
-    LaunchedEffect(pendingAlert, signedIn) {
-        if (pendingAlert == null) return@LaunchedEffect
-        if (signedIn) {
-            val target = when (pendingAlert) {
-                Alert.EVENT.wire -> TopLevelDestination.Events.route
-                Alert.INCIDENT.wire -> INCIDENT_ALL
-                Alert.RESOLVED.wire -> INCIDENT_LIST
-                else -> null
-            }
-            if (target != null) navController.navigate(target) {
-                popUpTo(navController.graph.findStartDestination().id)
-                launchSingleTop = true
-            }
-        }
-        onAlertHandled()
-    }
-
     Scaffold(
         modifier = modifier,
-        topBar = {
-            if (signedIn && (currentRoute == TopLevelDestination.Events.route ||
-                    backStackEntry?.destination?.route?.startsWith("incident/") == true)
-            ) {
-                androidx.compose.foundation.layout.Box(Modifier.statusBarsPadding()) { NotificationPermission() }
-            }
-        },
         bottomBar = {
             WaterWatchBottomBar(
                 currentRoute = currentRoute,

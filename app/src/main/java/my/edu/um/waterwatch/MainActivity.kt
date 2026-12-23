@@ -1,6 +1,5 @@
 package my.edu.um.waterwatch
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,36 +9,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import my.edu.um.waterwatch.core.navigation.WaterWatchRoot
-import my.edu.um.waterwatch.core.notifications.ALERT_EXTRA
 import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferences: ThemePreferenceRepository
 
-    private var pendingAlert by mutableStateOf<String?>(null)
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        pendingAlert = intent.getStringExtra(ALERT_EXTRA)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        (application as WaterWatchApplication).alerts.refresh()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pendingAlert = intent.getStringExtra(ALERT_EXTRA)
         enableEdgeToEdge()
         setContent {
             val themeMode by themePreferences.themeMode.collectAsStateWithLifecycle()
@@ -56,7 +39,7 @@ class MainActivity : ComponentActivity() {
             }
 
             WaterWatchTheme(darkTheme = darkTheme) {
-                WaterWatchRoot(pendingAlert = pendingAlert, onAlertHandled = { pendingAlert = null })
+                WaterWatchRoot()
             }
         }
     }

@@ -13,6 +13,8 @@
     <string name="incident_release">Animal release</string>
     <string name="incident_other">Other</string>
     <string name="incident_photo_optional">Photo (optional)</string>
+    <string name="incident_photo_privacy">Anyone with the link can view the photo. Avoid faces and personal details.</string>
+    <string name="incident_photo_disabled">Photo upload is unavailable in this build. You can still submit the report.</string>
     <string name="incident_locate">Use my current location</string>
     <string name="incident_position">Location · %1$.5f, %2$.5f</string>
     <string name="incident_description">Describe what happened and where</string>
@@ -24,7 +26,8 @@
     <string name="incident_submit_failed">Could not save your report. Check the photo and try again. You can also remove the photo.</string>
     <string name="incident_confirmed">Report received. Photos upload separately.</string>
     <string name="incident_queued">Waiting for server confirmation. The team may not have received this report yet.</string>
-    <string name="incident_photo_not_queued">Check the report status below. The photo could not be queued.</string>
+    <string name="incident_photo_not_queued">Report received without the photo.</string>
+    <string name="incident_queued_without_photo">Waiting for server confirmation. The photo could not be attached.</string>
     <string name="incident_photo_pending">Photo upload pending</string>
     <string name="incident_photo_failed">Photo upload failed</string>
     <string name="incident_cached">Showing your saved reports only. Updates will appear when connected.</string>

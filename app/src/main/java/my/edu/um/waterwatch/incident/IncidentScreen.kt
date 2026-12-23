@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import my.edu.um.waterwatch.BuildConfig
 import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.IncidentType
 import my.edu.um.waterwatch.core.model.UserRole
@@ -56,13 +57,11 @@ import my.edu.um.waterwatch.observe.ui.PhotoAttachment
 internal fun IncidentScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    startOnReports: Boolean = false,
-    startOnAll: Boolean = false,
     viewModel: IncidentViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val render: @Composable (IncidentState) -> Unit = { current ->
-        IncidentContent(current, viewModel, onBack, modifier, startOnReports, startOnAll)
+        IncidentContent(current, viewModel, onBack, modifier)
     }
     // Only the local demo allows simulated administration without a signed-in role.
     if (state.admin && state.uid != null) {
@@ -81,11 +80,9 @@ private fun IncidentContent(
     viewModel: IncidentViewModel,
     onBack: () -> Unit,
     modifier: Modifier,
-    startOnReports: Boolean,
-    startOnAll: Boolean,
 ) {
-    val reports = state.reportsOpen ?: (startOnReports || startOnAll)
-    var all by rememberSaveable(state.uid, state.admin) { mutableStateOf(startOnAll && state.admin) }
+    val reports = state.reportsOpen
+    var all by rememberSaveable(state.uid, state.admin) { mutableStateOf(false) }
     Column(
         modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -100,7 +97,10 @@ private fun IncidentContent(
                 modifier = Modifier.semantics { heading() },
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             ChoiceChip(stringResource(R.string.incident_report), !reports) {
                 all = false
                 viewModel.showReports(false)
@@ -154,7 +154,10 @@ private fun ReportForm(state: IncidentState, viewModel: IncidentViewModel) {
             Text(stringResource(R.string.incident_safety), modifier = Modifier.padding(16.dp))
         }
         Text(stringResource(R.string.incident_type), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             IncidentType.entries.forEach { choice ->
                 ChoiceChip(stringResource(choice.label()), form.type == choice) {
                     viewModel.edit { copy(type = choice) }
@@ -162,6 +165,13 @@ private fun ReportForm(state: IncidentState, viewModel: IncidentViewModel) {
             }
         }
         Text(stringResource(R.string.incident_photo_optional), style = MaterialTheme.typography.titleMedium)
+        val canAttach = state.uid == null || BuildConfig.PHOTO_UPLOAD_URL.isNotBlank()
+        if (state.uid != null) {
+            Text(
+                stringResource(if (canAttach) R.string.incident_photo_privacy else R.string.incident_photo_disabled),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         PhotoAttachment(
             photoUri = form.photoUri,
             onPickPhoto = {
@@ -169,7 +179,7 @@ private fun ReportForm(state: IncidentState, viewModel: IncidentViewModel) {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onRemovePhoto = { viewModel.edit { copy(photoUri = null) } },
-            enabled = enabled,
+            enabled = enabled && canAttach,
         )
         form.position?.let { Text(stringResource(R.string.incident_position, it.latitude, it.longitude)) }
         state.locationMessage?.let { Text(stringResource(it)) }

@@ -1,28 +1,35 @@
 package my.edu.um.waterwatch.incident
 
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.MetadataChanges
-import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
-import my.edu.um.waterwatch.core.firebase.SERVER_ACK_TIMEOUT_MS
+import my.edu.um.waterwatch.core.firebase.awaitOrQueued
+import my.edu.um.waterwatch.core.firebase.decodeEachWithSyncState
 import my.edu.um.waterwatch.core.firebase.schemaData
+import my.edu.um.waterwatch.core.firebase.snapshotFlow
 import my.edu.um.waterwatch.core.model.Incident
 import my.edu.um.waterwatch.core.model.IncidentAssignee
 import my.edu.um.waterwatch.core.model.UserRole
 import my.edu.um.waterwatch.core.model.firestore.FirestoreCollections
 import my.edu.um.waterwatch.core.model.firestore.IncidentCodec
 import my.edu.um.waterwatch.core.model.firestore.IncidentFields
+import my.edu.um.waterwatch.sites.ObservationSite
+import my.edu.um.waterwatch.sites.SiteRepository
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
-internal enum class Receipt { DEMO, QUEUED, CONFIRMED, PHOTO_NOT_QUEUED }
+internal enum class Receipt(val pending: Boolean = false) {
+    DEMO, QUEUED(true), CONFIRMED, CONFIRMED_WITHOUT_PHOTO, QUEUED_WITHOUT_PHOTO(true),
+}
 
 internal data class IncidentFeed(
     val reports: List<Incident> = emptyList(),
@@ -35,6 +42,7 @@ internal class IncidentRepository @Inject constructor(
     private val session: FirebaseSession,
     private val clock: Clock,
     private val photos: IncidentPhotos,
+    private val sites: SiteRepository,
 ) {
     private val demo = MutableStateFlow(IncidentFeed())
     private val collection get() = checkNotNull(session.firestore).collection(FirestoreCollections.INCIDENTS)
@@ -43,54 +51,44 @@ internal class IncidentRepository @Inject constructor(
         if (uid == null) return demo
         demo.value = IncidentFeed() // Do not preserve guest photos across a sign-in.
         val query = if (admin) collection else collection.whereEqualTo(IncidentFields.REPORTER_UID, uid)
-        return callbackFlow {
-            val listener = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                } else if (snapshot != null && session.writerUid == uid) {
-                    val cached = snapshot.metadata.isFromCache
-                    val pending = mutableSetOf<String>()
-                    val reports = snapshot.documents.mapNotNull { doc ->
-                        val item = IncidentCodec.decodeOrNull(doc.id, doc.schemaData()) ?: return@mapNotNull null
-                        if (!item.visibleTo(uid, admin, cached)) return@mapNotNull null
-                        if (doc.metadata.hasPendingWrites()) pending += item.id
-                        item
-                    }.sortedByDescending { it.deviceTime }
-                    trySend(IncidentFeed(reports, pending, cached))
+        return query.snapshotFlow(includeSyncChanges = true)
+            .filter { session.writerUid == uid }
+            .map { snapshot ->
+                val cached = snapshot.metadata.isFromCache
+                val pending = mutableSetOf<String>()
+                val reports = snapshot.decodeEachWithSyncState(IncidentCodec) { report, waiting ->
+                    if (!report.visibleTo(uid, admin, cached)) return@decodeEachWithSyncState null
+                    if (waiting) pending += report.id
+                    report
                 }
+                IncidentFeed(reports.sortedByDescending { it.deviceTime }, pending, cached)
             }
-            awaitClose { listener.remove() }
-        }
     }
 
     suspend fun submit(form: IncidentForm, uid: String?): Receipt {
         check(session.writerUid == uid)
-        val report = form.report(uid ?: "demo", clock.instant())
+        val report = form.report(uid ?: "demo", clock.instant(), sitesForReport())
+        check(session.writerUid == uid)
         if (uid == null) {
             val local = report.copy(demo = true, photoUrl = form.photoUri)
             demo.update { IncidentFeed(listOf(local) + it.reports.filterNot { old -> old.id == local.id }) }
             return Receipt.DEMO
         }
-        val image = form.photoUri?.let { photos.prepare(form.id, it) }
-        val write = try {
+        return photos.save(report, form.photoUri) {
             check(session.writerUid == uid)
-            collection.document(report.id).set(IncidentCodec.encode(report, FieldValue.serverTimestamp()))
-        } catch (error: Exception) {
-            image?.delete()
-            throw error
+            val data = IncidentCodec.encode(report, FieldValue.serverTimestamp())
+            val result = collection.document(report.id).set(data).awaitOrQueued()
+            if (result == SaveOutcome.SAVED_TO_SERVER) Receipt.CONFIRMED else Receipt.QUEUED
         }
-        write.addOnFailureListener { image?.delete() }
-        // Keep the report even if WorkManager cannot accept the separate attachment.
-        val queuedPhoto = image == null || photos.enqueue(uid, report.id)
-        val confirmed = withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS) {
-            write.await()
-            true
-        } == true
-        return when {
-            !queuedPhoto -> Receipt.PHOTO_NOT_QUEUED
-            confirmed -> Receipt.CONFIRMED
-            else -> Receipt.QUEUED
-        }
+    }
+
+    // Site association is optional. An offline user may have no cached sites yet.
+    private suspend fun sitesForReport(): List<ObservationSite> = try {
+        withTimeoutOrNull(3_000L) { sites.getSites() }.orEmpty()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        emptyList()
     }
 
     suspend fun advance(uid: String?, shown: Incident, team: IncidentAssignee) {
