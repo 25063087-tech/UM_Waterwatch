@@ -21,16 +21,19 @@ class DemoSiteRepository @Inject constructor() : SiteRepository {
                 id = "demo-a",
                 name = "Demo site A",
                 position = Coordinates(latitude = 3.1209, longitude = 101.6538),
+                demo = true,
             ),
             ObservationSite(
                 id = "demo-b",
                 name = "Demo site B",
                 position = Coordinates(latitude = 3.1250, longitude = 101.6560),
+                demo = true,
             ),
             ObservationSite(
                 id = "demo-c",
                 name = "Demo site C",
                 position = Coordinates(latitude = 3.1180, longitude = 101.6600),
+                demo = true,
             ),
         )
     }

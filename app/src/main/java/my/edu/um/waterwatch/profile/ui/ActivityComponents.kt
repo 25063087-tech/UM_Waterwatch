@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import my.edu.um.waterwatch.R
@@ -169,6 +171,7 @@ fun ObservationHistoryCard(item: ObservationHistoryItem, modifier: Modifier = Mo
                 if (item.offSite) {
                     StatusLine(Icons.Filled.Warning, stringResource(R.string.history_off_site), MaterialTheme.colorScheme.error)
                 }
+                if (item.waitingToSync) WaitingToSyncLine()
             }
             item.photoUri?.let { Thumbnail(it) }
         }
@@ -235,17 +238,30 @@ fun WildlifeHistoryCard(item: WildlifeHistoryItem, modifier: Modifier = Modifier
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (item.waitingToSync) WaitingToSyncLine()
             }
             item.photoUri?.let { Thumbnail(it) }
         }
     }
 }
 
+/** Shown while a saved record is still on the phone and the server does not have it yet (NFR2). */
+@Composable
+private fun WaitingToSyncLine() {
+    StatusLine(
+        Icons.Filled.Refresh,
+        stringResource(R.string.history_waiting_to_sync),
+        MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /** A small photo. Shows nothing if the image can no longer be read. */
 @Composable
 private fun Thumbnail(uri: String) {
     val context = LocalContext.current
+    val uploaded = uri.startsWith("https://")
     val image by produceState<ImageBitmap?>(initialValue = null, uri) {
+        if (uploaded) return@produceState // Loaded from the web below.
         value = withContext(Dispatchers.IO) { decodePreview(context, uri.toUri(), maxEdgePx = THUMBNAIL_PX) }
     }
     val shape = RoundedCornerShape(10.dp)
@@ -255,6 +271,14 @@ private fun Thumbnail(uri: String) {
             .clip(shape),
     ) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.matchParentSize()) {}
+        if (uploaded) {
+            AsyncImage(
+                model = uri,
+                contentDescription = stringResource(R.string.history_photo_description),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         image?.let {
             Image(
                 bitmap = it,

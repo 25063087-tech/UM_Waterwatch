@@ -2,31 +2,115 @@ package my.edu.um.waterwatch.sites.map
 
 import kotlinx.coroutines.test.runTest
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.core.model.SiteCondition
+import my.edu.um.waterwatch.core.model.WaterBody
+import my.edu.um.waterwatch.core.model.WaterBodyType
 import my.edu.um.waterwatch.sites.DemoSiteRepository
+import my.edu.um.waterwatch.sites.ObservationSite
+import my.edu.um.waterwatch.sites.SiteRepository
+import my.edu.um.waterwatch.sites.WaterBodyRepository
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapViewModelTest {
-    private val vm = MapViewModel(DemoSiteRepository())
+    private val scoredSites = listOf(
+        ObservationSite("good-site", "Good site", Coordinates(3.1, 101.6), SiteCondition.GOOD),
+        ObservationSite("watch-site", "Watch site", Coordinates(3.2, 101.7), SiteCondition.WATCH),
+        ObservationSite("concern-site", "Concern site", Coordinates(3.3, 101.8), SiteCondition.CONCERN),
+        ObservationSite("unscored-site", "Unscored site", Coordinates(3.4, 101.9)),
+    )
+    private val sites = FakeSiteRepository(scoredSites)
+    private val waterBodies = FakeWaterBodyRepository()
+    private val vm = MapViewModel(sites, waterBodies)
 
     @Test
-    fun loadedMarkersUseTheSameSiteIdsAsTheLogForm() = runTest {
-        vm.refreshSites()
-        assertEquals(DemoSiteRepository.DEMO_SITES.map { it.id }, vm.uiState.value.markers.map { it.id })
-        assertEquals(DemoSiteRepository.DEMO_SITES.map { it.name }, vm.uiState.value.markers.map { it.siteName })
+    fun startsEmpty_untilTheSitesLoad() {
+        val state = vm.uiState.value
+
+        assertTrue(state.markers.isEmpty())
+        assertFalse(state.sitesUnavailable)
+        assertNull(state.selectedMarker)
+        assertNull(state.cameraRequest)
     }
 
     @Test
-    fun startsWithOnlyTheDemoTestMarker_atTheInitialCentre() {
-        val markers = vm.uiState.value.markers
+    fun eachPinCarriesItsSitesNamePositionAndCondition() = runTest {
+        vm.refreshSites()
 
-        assertEquals(listOf(DemoMapMarkers.TEST_MARKER), markers)
-        assertEquals(MapConfig.INITIAL_CENTER, markers.single().position)
+        val markers = vm.uiState.value.markers
+        assertEquals(scoredSites.map { it.id }, markers.map { it.id })
+        assertEquals(scoredSites.map { it.name }, markers.map { it.siteName })
+        assertEquals(scoredSites.map { it.position }, markers.map { it.position })
+        assertEquals(
+            listOf(SiteCondition.GOOD, SiteCondition.WATCH, SiteCondition.CONCERN, SiteCondition.NO_DATA),
+            markers.map { it.condition },
+        )
+    }
+
+    @Test
+    fun demoSites_useTheLogFormsIds_andAreNeverGivenAnInventedCondition() = runTest {
+        val demoVm = MapViewModel(DemoSiteRepository(), FakeWaterBodyRepository())
+
+        demoVm.refreshSites()
+
+        val markers = demoVm.uiState.value.markers
+        assertEquals(DemoSiteRepository.DEMO_SITES.map { it.id }, markers.map { it.id })
+        assertTrue(markers.all { it.condition == SiteCondition.NO_DATA })
+    }
+
+    @Test
+    fun failedLoad_showsSitesUnavailable_andRetryRecovers() = runTest {
+        sites.failure = IllegalStateException("offline")
+        vm.refreshSites()
+        assertTrue(vm.uiState.value.sitesUnavailable)
+        assertTrue(vm.uiState.value.markers.isEmpty())
+
+        sites.failure = null
+        vm.refreshSites()
+        assertFalse(vm.uiState.value.sitesUnavailable)
+        assertEquals(scoredSites.size, vm.uiState.value.markers.size)
+    }
+
+    @Test
+    fun reloading_keepsTheSelection_whileTheSiteStillExists() = runTest {
+        vm.refreshSites()
+        vm.onMarkerSelected("watch-site")
+
+        sites.sites = scoredSites.map { if (it.id == "watch-site") it.copy(condition = SiteCondition.CONCERN) else it }
+        vm.refreshSites()
+        assertEquals(SiteCondition.CONCERN, vm.uiState.value.selectedMarker?.condition)
+
+        sites.sites = scoredSites.filter { it.id != "watch-site" }
+        vm.refreshSites()
         assertNull(vm.uiState.value.selectedMarker)
-        assertNull(vm.uiState.value.cameraRequest)
+    }
+
+    @Test
+    fun outlines_loadWithThePins_andUndrawableOnesAreSkipped() = runTest {
+        waterBodies.bodies = listOf(
+            WaterBody("lake", "Lake", WaterBodyType.LAKE, listOf(Coordinates(0.0, 0.0), Coordinates(0.0, 1.0), Coordinates(1.0, 1.0))),
+            WaterBody("untraced", "Untraced stream", WaterBodyType.STREAM),
+        )
+
+        vm.refreshSites()
+
+        assertEquals(listOf("lake"), vm.uiState.value.outlines.map { it.id })
+        assertEquals(scoredSites.size, vm.uiState.value.markers.size)
+    }
+
+    @Test
+    fun outlineFailure_neverHidesThePins() = runTest {
+        waterBodies.failure = IllegalStateException("offline")
+
+        vm.refreshSites()
+
+        assertTrue(vm.uiState.value.outlines.isEmpty())
+        assertEquals(scoredSites.size, vm.uiState.value.markers.size)
+        assertFalse(vm.uiState.value.sitesUnavailable)
     }
 
     @Test
@@ -37,17 +121,21 @@ class MapViewModelTest {
     }
 
     @Test
-    fun selectingAMarker_selectsItAndMovesTheCameraToIt() {
-        vm.onMarkerSelected(DemoMapMarkers.TEST_MARKER.id)
+    fun selectingAMarker_selectsItAndMovesTheCameraToIt() = runTest {
+        vm.refreshSites()
+
+        vm.onMarkerSelected("concern-site")
 
         val state = vm.uiState.value
-        assertEquals(DemoMapMarkers.TEST_MARKER, state.selectedMarker)
-        assertEquals(DemoMapMarkers.TEST_MARKER.position, state.cameraRequest?.target)
+        assertEquals("concern-site", state.selectedMarker?.id)
+        assertEquals(Coordinates(3.3, 101.8), state.cameraRequest?.target)
         assertEquals(MapConfig.FOCUS_ZOOM, state.cameraRequest?.zoom)
     }
 
     @Test
-    fun unknownMarkerId_isIgnored() {
+    fun unknownMarkerId_isIgnored() = runTest {
+        vm.refreshSites()
+
         vm.onMarkerSelected("not-a-marker")
 
         assertNull(vm.uiState.value.selectedMarker)
@@ -55,8 +143,9 @@ class MapViewModelTest {
     }
 
     @Test
-    fun dismissing_clearsTheSelection() {
-        vm.onMarkerSelected(DemoMapMarkers.TEST_MARKER.id)
+    fun dismissing_clearsTheSelection() = runTest {
+        vm.refreshSites()
+        vm.onMarkerSelected("good-site")
 
         vm.onMarkerDismissed()
 
@@ -88,5 +177,23 @@ class MapViewModelTest {
         vm.onCameraRequestHandled(newer)
         assertNull(vm.uiState.value.cameraRequest)
         assertTrue(newer.zoom == 15.0 && old.zoom == null)
+    }
+}
+
+private class FakeWaterBodyRepository(var bodies: List<WaterBody> = emptyList()) : WaterBodyRepository {
+    var failure: Exception? = null
+
+    override suspend fun getWaterBodies(): List<WaterBody> {
+        failure?.let { throw it }
+        return bodies
+    }
+}
+
+private class FakeSiteRepository(var sites: List<ObservationSite>) : SiteRepository {
+    var failure: Exception? = null
+
+    override suspend fun getSites(): List<ObservationSite> {
+        failure?.let { throw it }
+        return sites
     }
 }

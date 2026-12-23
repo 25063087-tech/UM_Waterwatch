@@ -3,9 +3,10 @@ package my.edu.um.waterwatch.observe
 import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
-import my.edu.um.waterwatch.core.firebase.awaitOrQueued
-import my.edu.um.waterwatch.core.firebase.decodeEach
+import my.edu.um.waterwatch.core.firebase.createOnce
+import my.edu.um.waterwatch.core.firebase.decodeEachWithSyncState
 import my.edu.um.waterwatch.core.firebase.snapshotFlow
 import my.edu.um.waterwatch.core.model.firestore.FirestoreCollections
 import my.edu.um.waterwatch.core.model.firestore.ObservationCodec
@@ -28,23 +29,33 @@ class FirestoreObservationRepository @Inject constructor(
      * Writes [observation] as [uid]. The form's localId is the document id, so the
      * write is idempotent (NFR2). Offline, it returns once the write is queued.
      */
-    suspend fun submit(observation: Observation, uid: String) {
+    suspend fun submit(observation: Observation, uid: String): SaveOutcome {
         val db = checkNotNull(session.firestore) { "Firebase is not configured in this build" }
-        db.collection(FirestoreCollections.OBSERVATIONS)
+        return db.collection(FirestoreCollections.OBSERVATIONS)
             .document(observation.localId)
-            .set(ObservationCodec.encode(observation.toStored(uid), FieldValue.serverTimestamp()))
-            .awaitOrQueued()
+            .createOnce(
+                data = ObservationCodec.encode(observation.toStored(uid), FieldValue.serverTimestamp()),
+                ownerField = ObservationFields.UID,
+                ownerUid = uid,
+            )
     }
 
-    /** [uid]'s observations, oldest first, including ones not yet synced. */
+    /**
+     * [uid]'s observations, oldest first, including ones not yet synced. Each is
+     * marked [Observation.waitingToSync] until the server has it, and the list is
+     * emitted again when that changes.
+     */
     fun observeMine(uid: String): Flow<List<Observation>> {
         val db = checkNotNull(session.firestore) { "Firebase is not configured in this build" }
         return db.collection(FirestoreCollections.OBSERVATIONS)
             .whereEqualTo(ObservationFields.UID, uid)
-            .snapshotFlow()
+            .snapshotFlow(includeSyncChanges = true)
             .map { snapshot ->
-                // Sorted by deviceTime: createdAt is null until a record syncs.
-                snapshot.decodeEach(ObservationCodec).sortedBy { it.deviceTime }.map { it.toForm() }
+                snapshot.decodeEachWithSyncState(ObservationCodec) { stored, waiting ->
+                    stored.toForm().copy(waitingToSync = waiting)
+                }
+                    // Sorted by deviceTime: createdAt is null until a record syncs.
+                    .sortedBy { it.deviceTime }
             }
     }
 }
