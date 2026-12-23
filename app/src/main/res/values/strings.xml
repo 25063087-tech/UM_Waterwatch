@@ -7,8 +7,8 @@
     <string name="nav_me">Me</string>
     <string name="map_title">Map</string>
     <string name="map_recenter">Back to start position</string>
-    <string name="map_test_marker_title">Test marker (demo)</string>
-    <string name="map_test_marker_description">Temporary demo point for testing the map. This is not a UM monitoring site.</string>
+    <!-- Pin label on the map: site name, then its condition (Good, Watch, Concern, No data). -->
+    <string name="map_pin_label">%1$s: %2$s</string>
     <string name="map_coordinates">%1$.5f, %2$.5f</string>
     <string name="map_close_marker">Close marker details</string>
     <string name="observation_title">Log an Observation</string>
@@ -36,6 +36,7 @@
     <string name="history_no_issues">No issues reported</string>
     <string name="history_issues">Reported: %1$s</string>
     <string name="history_off_site">Off site</string>
+    <string name="history_waiting_to_sync">Waiting to sync</string>
     <string name="history_photo_description">Photo attached to this record</string>
     <string name="history_wildlife_title">Wildlife sightings</string>
     <string name="history_wildlife_note">Kept separate from water observations and not included in the summary.</string>
@@ -122,7 +123,10 @@
     <string name="success_title">Observation submitted</string>
     <string name="success_body">Recorded at %1$s, %2$s from the site.</string>
     <string name="success_off_site">Flagged as off-site because you were more than 100 m away.</string>
-    <string name="success_local_only">Saved on this device only. Online sync is not connected yet.</string>
+    <string name="success_local_only">Demo mode: saved on this device only and cleared when the app closes.</string>
+    <!-- NFR2: after Submit, say whether the server has the report or it is still waiting on the phone. -->
+    <string name="sync_saved_to_server">Sent to UM WaterWatch.</string>
+    <string name="sync_waiting">Saved on your phone. The server has not confirmed it yet, so it will be sent automatically when you are online.</string>
     <string name="success_confirm">Log another</string>
     <string name="dismiss">Dismiss</string>
 

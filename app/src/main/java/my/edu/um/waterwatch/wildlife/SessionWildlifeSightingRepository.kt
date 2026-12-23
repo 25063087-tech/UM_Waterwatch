@@ -1,5 +1,6 @@
 package my.edu.um.waterwatch.wildlife
 
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
 import javax.inject.Inject
@@ -12,8 +13,8 @@ class SessionWildlifeSightingRepository @Inject constructor(
     private val firestore: FirestoreWildlifeSightingRepository,
     private val local: InMemoryWildlifeSightingRepository,
 ) : WildlifeSightingRepository {
-    override suspend fun submit(sighting: WildlifeSighting) {
+    override suspend fun submit(sighting: WildlifeSighting): SaveOutcome {
         val uid = session.writerUid
-        if (uid != null) firestore.submit(sighting, uid) else local.submit(sighting)
+        return if (uid != null) firestore.submit(sighting, uid) else local.submit(sighting)
     }
 }

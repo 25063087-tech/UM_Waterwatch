@@ -7,9 +7,9 @@ import my.edu.um.waterwatch.wildlife.model.WildlifeSighting
 /**
  * Everything the signed-in user has contributed.
  *
- * @property cleanUpsJoined Number of clean-up events joined, or null when that
- *   data is not available. It is null today: events and participation are not
- *   implemented, and no number is ever invented for it.
+ * @property cleanUpsJoined Number of clean-up events the user registered for, or
+ *   null when that data is not available (demo mode, or it could not be read).
+ *   No number is ever invented for it.
  */
 data class PersonalActivity(
     val observations: List<Observation>,

@@ -1,6 +1,7 @@
 package my.edu.um.waterwatch.wildlife
 
 import androidx.annotation.StringRes
+import my.edu.um.waterwatch.core.data.SaveOutcome
 
 /** What to show after a successful submission. */
 data class SightingReceipt(
@@ -10,6 +11,8 @@ data class SightingReceipt(
     val siteName: String,
     val distanceM: Double,
     val offSite: Boolean,
+    /** Whether the server has it, it is waiting on the phone, or it is demo-only. */
+    val outcome: SaveOutcome,
 )
 
 sealed interface WildlifeSubmissionState {

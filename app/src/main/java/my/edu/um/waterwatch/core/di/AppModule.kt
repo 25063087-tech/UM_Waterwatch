@@ -9,6 +9,8 @@ import my.edu.um.waterwatch.auth.AuthRepository
 import my.edu.um.waterwatch.auth.FirebaseAuthRepository
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.location.PlatformLocationProvider
+import my.edu.um.waterwatch.core.photos.AppPhotoStore
+import my.edu.um.waterwatch.core.photos.PhotoStore
 import my.edu.um.waterwatch.core.ui.theme.SharedPreferencesThemeRepository
 import my.edu.um.waterwatch.core.ui.theme.ThemePreferenceRepository
 import my.edu.um.waterwatch.observe.SessionObservationRepository
@@ -19,6 +21,8 @@ import my.edu.um.waterwatch.profile.FirestoreUserProfileRepository
 import my.edu.um.waterwatch.profile.UserProfileRepository
 import my.edu.um.waterwatch.sites.SessionSiteRepository
 import my.edu.um.waterwatch.sites.SiteRepository
+import my.edu.um.waterwatch.sites.SessionWaterBodyRepository
+import my.edu.um.waterwatch.sites.WaterBodyRepository
 import my.edu.um.waterwatch.wildlife.SessionWildlifeSightingRepository
 import my.edu.um.waterwatch.wildlife.WildlifeSightingRepository
 import java.time.Clock
@@ -50,6 +54,9 @@ abstract class AppModule {
     abstract fun bindSiteRepository(impl: SessionSiteRepository): SiteRepository
 
     @Binds
+    abstract fun bindWaterBodyRepository(impl: SessionWaterBodyRepository): WaterBodyRepository
+
+    @Binds
     abstract fun bindObservationRepository(impl: SessionObservationRepository): ObservationRepository
 
     @Binds
@@ -57,6 +64,10 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindPersonalActivityRepository(impl: SessionPersonalActivityRepository): PersonalActivityRepository
+
+    /** Copies picked photos into app storage so offline reports keep them (NFR2). */
+    @Binds
+    abstract fun bindPhotoStore(impl: AppPhotoStore): PhotoStore
 
     /** Device-only appearance setting; not part of any future Firestore data. */
     @Binds

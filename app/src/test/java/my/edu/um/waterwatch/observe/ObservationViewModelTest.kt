@@ -9,8 +9,10 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import my.edu.um.waterwatch.core.data.SaveOutcome
 import my.edu.um.waterwatch.core.location.LocationProvider
 import my.edu.um.waterwatch.core.model.Coordinates
+import my.edu.um.waterwatch.core.photos.FakePhotoStore
 import my.edu.um.waterwatch.observe.model.LitterAmount
 import my.edu.um.waterwatch.observe.model.Observation
 import my.edu.um.waterwatch.observe.model.Presence
@@ -51,7 +53,9 @@ class ObservationViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ObservationViewModel(location, sites, observations, clock)
+    private val photos = FakePhotoStore()
+
+    private fun viewModel() = ObservationViewModel(location, sites, observations, photos, clock)
 
     private fun ObservationViewModel.fillChecklist() {
         onColourSelected(WaterColour.Brown)
@@ -244,13 +248,15 @@ class ObservationViewModelTest {
         advanceUntilIdle()
         vm.fillChecklist()
         vm.onPhotoPicked("content://photo/7")
+        advanceUntilIdle()
         vm.onNoteChanged("  Oily sheen near drain  ")
 
         vm.submit()
         advanceUntilIdle()
 
         val stored = observations.submitted.single()
-        assertEquals("content://photo/7", stored.photoUri)
+        // The app's own copy is stored, not the picker's temporary link.
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/7"), stored.photoUri)
         assertEquals("Oily sheen near drain", stored.note)
     }
 
@@ -280,7 +286,7 @@ class ObservationViewModelTest {
     }
 
     @Test
-    fun eachSubmission_getsAUniqueLocalId() = runTest(dispatcher) {
+    fun eachSuccessfulSubmission_isANewRecordWithItsOwnLocalId() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onLocationPermissionResult(granted = true)
         advanceUntilIdle()
@@ -340,6 +346,120 @@ class ObservationViewModelTest {
         assertEquals(1, observations.submitted.size)
     }
 
+    // NFR2: say whether the server has the report
+
+    @Test
+    fun receipt_saysTheServerHasIt_whenTheServerConfirmed() = runTest(dispatcher) {
+        assertEquals(SaveOutcome.SAVED_TO_SERVER, submitOnceAndGetReceipt().outcome)
+    }
+
+    @Test
+    fun receipt_saysWaitingToSync_whenTheWriteIsOnlyQueuedOnThePhone() = runTest(dispatcher) {
+        observations.outcome = SaveOutcome.WAITING_TO_SYNC
+
+        assertEquals(SaveOutcome.WAITING_TO_SYNC, submitOnceAndGetReceipt().outcome)
+    }
+
+    @Test
+    fun receipt_saysDemoOnly_inDemoMode() = runTest(dispatcher) {
+        observations.outcome = SaveOutcome.DEMO_ONLY
+
+        assertEquals(SaveOutcome.DEMO_ONLY, submitOnceAndGetReceipt().outcome)
+    }
+
+    private fun TestScope.submitOnceAndGetReceipt(): SubmissionReceipt {
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+        return (vm.uiState.value.submission as SubmissionState.Success).receipt
+    }
+
+    // NFR2: a retry must never create a second record
+
+    @Test
+    fun retryAfterFailure_withNoChanges_resendsTheSameIdAndDeviceTime() = runTest(dispatcher) {
+        val clock = MutableClock(fixedNow)
+        observations.failure = IllegalStateException("network")
+        val vm = ObservationViewModel(location, sites, observations, photos, clock)
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+
+        vm.submit()
+        advanceUntilIdle()
+        clock.now = fixedNow.plusSeconds(90)
+        observations.failure = null
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(2, observations.attempts.size)
+        assertEquals(observations.attempts[0], observations.attempts[1])
+        assertEquals(fixedNow, observations.submitted.single().deviceTime)
+    }
+
+    @Test
+    fun retryAfterFailure_afterChangingAnAnswer_isANewRecord() = runTest(dispatcher) {
+        observations.failure = IllegalStateException("network")
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+
+        vm.onColourSelected(WaterColour.Green)
+        observations.failure = null
+        vm.submit()
+        advanceUntilIdle()
+
+        val (failed, sent) = observations.attempts
+        assertTrue(failed.localId != sent.localId)
+        assertEquals(WaterColour.Green, sent.checklist.colour)
+    }
+
+    @Test
+    fun retryAfterFailure_afterChangingTheSite_isANewRecord() = runTest(dispatcher) {
+        observations.failure = IllegalStateException("network")
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+
+        vm.onSiteSelected("far")
+        observations.failure = null
+        vm.submit()
+        advanceUntilIdle()
+
+        val (failed, sent) = observations.attempts
+        assertTrue(failed.localId != sent.localId)
+        assertEquals("far", sent.siteId)
+    }
+
+    @Test
+    fun afterASuccessfulRetry_theNextObservationGetsANewId() = runTest(dispatcher) {
+        observations.failure = IllegalStateException("network")
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+        observations.failure = null
+        vm.submit()
+        advanceUntilIdle()
+
+        vm.fillChecklist()
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(2, observations.submitted.map { it.localId }.toSet().size)
+    }
+
     // Off-site boundary through the whole flow
 
     @Test
@@ -374,16 +494,61 @@ class ObservationViewModelTest {
     @Test
     fun cancellingThePicker_keepsTheCurrentPhoto_andRemoveClearsIt() = runTest(dispatcher) {
         val vm = viewModel()
+        val kept = FakePhotoStore.keptLinkFor("content://photo/1")
 
         vm.onPhotoPicked(null)
         assertNull(vm.uiState.value.form.photoUri)
 
         vm.onPhotoPicked("content://photo/1")
+        advanceUntilIdle()
         vm.onPhotoPicked(null)
-        assertEquals("content://photo/1", vm.uiState.value.form.photoUri)
+        assertEquals(kept, vm.uiState.value.form.photoUri)
 
         vm.onPhotoRemoved()
+        advanceUntilIdle()
         assertNull(vm.uiState.value.form.photoUri)
+        assertEquals(listOf(kept), photos.discarded)
+    }
+
+    @Test
+    fun replacingThePhoto_deletesTheOldCopy() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.onPhotoPicked("content://photo/1")
+        advanceUntilIdle()
+        vm.onPhotoPicked("content://photo/2")
+        advanceUntilIdle()
+
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/2"), vm.uiState.value.form.photoUri)
+        assertEquals(listOf(FakePhotoStore.keptLinkFor("content://photo/1")), photos.discarded)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeRead_isNotAttached() = runTest(dispatcher) {
+        photos.unreadable += "content://photo/gone"
+        val vm = viewModel()
+
+        vm.onPhotoPicked("content://photo/gone")
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.form.photoUri)
+    }
+
+    @Test
+    fun aSubmittedPhoto_isKept_forTheUploadQueue() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onLocationPermissionResult(granted = true)
+        advanceUntilIdle()
+        vm.fillChecklist()
+        vm.onPhotoPicked("content://photo/3")
+        advanceUntilIdle()
+
+        vm.submit()
+        advanceUntilIdle()
+
+        assertEquals(FakePhotoStore.keptLinkFor("content://photo/3"), observations.submitted.single().photoUri)
+        assertTrue(photos.discarded.isEmpty())
+        assertNull(vm.uiState.value.form.photoUri) // The next form starts without it.
     }
 
     @Test
@@ -419,16 +584,30 @@ private class FakeSiteRepository(var sites: List<ObservationSite>) : SiteReposit
     }
 }
 
+private class MutableClock(var now: Instant) : Clock() {
+    override fun getZone(): ZoneOffset = ZoneOffset.UTC
+
+    override fun withZone(zone: java.time.ZoneId?): Clock = this
+
+    override fun instant(): Instant = now
+}
+
 private class FakeObservationRepository : ObservationRepository {
     val submitted = mutableListOf<Observation>()
+
+    /** Every observation handed to [submit], including ones that then failed. */
+    val attempts = mutableListOf<Observation>()
     var calls = 0
     var failure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
+    var outcome = SaveOutcome.SAVED_TO_SERVER
 
-    override suspend fun submit(observation: Observation) {
+    override suspend fun submit(observation: Observation): SaveOutcome {
         calls++
+        attempts += observation
         gate?.await()
         failure?.let { throw it }
         submitted += observation
+        return outcome
     }
 }

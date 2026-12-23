@@ -83,6 +83,7 @@ internal fun PersonalActivity.toContent(siteNames: Map<String, String>): Persona
                     checklist = it.checklist,
                     offSite = it.offSiteFlag,
                     photoUri = it.photoUri,
+                    waitingToSync = it.waitingToSync,
                 )
             },
         wildlifeHistory = wildlifeSightings
@@ -95,6 +96,7 @@ internal fun PersonalActivity.toContent(siteNames: Map<String, String>): Persona
                     count = it.count,
                     siteName = siteNames[it.location.siteId],
                     photoUri = it.photoUri,
+                    waitingToSync = it.waitingToSync,
                 )
             },
     )
