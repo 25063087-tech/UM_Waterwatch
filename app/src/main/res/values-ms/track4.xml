@@ -1,0 +1,7 @@
+<resources>
+    <string name="map_report_incident">Laporkan insiden</string>
+    <string name="event_qr_description">Kod QR untuk daftar masuk ke acara ini</string>
+    <string name="event_qr_unavailable">Kod QR tidak dapat dipaparkan.</string>
+    <string name="event_scan_action">Imbas kod QR untuk daftar masuk</string>
+    <string name="event_scan_prompt">Halakan kamera ke kod QR penganjur</string>
+</resources>

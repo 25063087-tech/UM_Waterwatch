@@ -76,7 +76,7 @@ If a `Timestamp` reaches a decoder unconverted, decoding throws `IllegalStateExc
 | bio | string? | | Up to 500 characters. Optional; null when removed |
 | role | `member` \| `steward` \| `admin` | R | Mirrors the custom claim set by setRole; rules trust the claim |
 | language | `en` \| `ms` | R | |
-| fcmToken | string? | | Written by Track 4's FCM client |
+| fcmToken | string? | | Required key at sign-up. The app writes null while push notifications are disabled. |
 | createdAt | timestamp | S | |
 | demo | boolean | | |
 

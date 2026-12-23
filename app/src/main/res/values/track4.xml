@@ -1,0 +1,7 @@
+<resources>
+    <string name="map_report_incident">Report incident</string>
+    <string name="event_qr_description">Check-in QR code for this event</string>
+    <string name="event_qr_unavailable">Could not display the QR code.</string>
+    <string name="event_scan_action">Scan check-in QR</string>
+    <string name="event_scan_prompt">Point your camera at the organiser’s QR code</string>
+</resources>
