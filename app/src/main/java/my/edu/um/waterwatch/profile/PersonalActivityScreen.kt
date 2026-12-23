@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -52,6 +53,7 @@ import java.time.Instant
  *
  * @param signedIn True when activity comes from Firestore; otherwise it is on-device
  *   demo data and a notice says so.
+ * @param onManageRoles Opens role management (FR1.3). Pass it only for an admin; null hides the entry.
  */
 @Composable
 fun PersonalActivityScreen(
@@ -59,6 +61,7 @@ fun PersonalActivityScreen(
     signedIn: Boolean = false,
     onRequestSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {},
+    onManageRoles: (() -> Unit)? = null,
     viewModel: PersonalActivityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,6 +69,7 @@ fun PersonalActivityScreen(
         state = state,
         onRetry = viewModel::retry,
         showLocalNotice = !signedIn,
+        onManageRoles = onManageRoles,
         profile = { ProfileSection(onRequestSignIn = onRequestSignIn, onSignOut = onSignOut) },
         modifier = modifier,
     )
@@ -76,6 +80,7 @@ private fun PersonalActivityContent(
     state: PersonalActivityUiState,
     onRetry: () -> Unit,
     showLocalNotice: Boolean,
+    onManageRoles: (() -> Unit)?,
     profile: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +92,7 @@ private fun PersonalActivityContent(
         item(key = "header") { Header() }
         // Shown in every state: the profile does not depend on activity data.
         item(key = "profile") { profile() }
+        onManageRoles?.let { open -> item(key = "manage-roles") { ManageRolesEntry(open) } }
         when (state) {
             PersonalActivityUiState.Loading -> item(key = "loading") { LoadingState() }
             PersonalActivityUiState.Error -> item(key = "error") { ErrorState(onRetry) }
@@ -148,6 +154,21 @@ private fun Header() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** Admins only: the way into the role management screen (FR1.3). */
+@Composable
+private fun ManageRolesEntry(onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.roles_manage_entry_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.roles_manage_entry_title))
+        }
     }
 }
 
@@ -220,6 +241,7 @@ private fun PersonalActivityPreview() {
             ),
             onRetry = {},
             showLocalNotice = true,
+            onManageRoles = null,
             profile = {},
         )
     }

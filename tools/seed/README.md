@@ -19,7 +19,7 @@ About 225 documents, the same ones every run:
 
 The site conditions are worked out with the proposal 6.3 rule (`src/condition.js`), so the map has colours before Track 2's condition function runs. That function overwrites them.
 
-**The site positions in `data/places.json` are placeholders.** Replace them with the traced site list before seeding the demo project for the video. Keep the ids once data exists.
+**The sites in `data/places.json` are real places** from Track 1's site list (21 December 2026), not yet confirmed by Water Warriors. The lake and stream outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL). The observations and conditions seeded for them are made up. Keep the ids once data exists.
 
 ## Run it
 

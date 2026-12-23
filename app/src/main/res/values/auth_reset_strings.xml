@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR1.2: password reset -->
+    <string name="auth_forgot_button">Forgot password?</string>
+    <string name="auth_reset_title">Reset your password</string>
+    <string name="auth_reset_subtitle">Enter your UM email and we\'ll send you a link to choose a new password.</string>
+    <string name="auth_reset_button">Send reset link</string>
+    <string name="auth_reset_progress">Sending…</string>
+    <string name="auth_reset_sent">If %1$s has an account, we\'ve sent a reset link. Check your inbox and spam folder.</string>
+    <string name="auth_reset_no_account">We couldn\'t find an account with that email. Check the address or create an account.</string>
+    <string name="auth_reset_back">Back to log in</string>
+</resources>

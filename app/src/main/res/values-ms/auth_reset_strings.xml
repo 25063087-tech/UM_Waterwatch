@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR1.2: password reset. Malay text to be checked by a native speaker. -->
+    <string name="auth_forgot_button">Lupa kata laluan?</string>
+    <string name="auth_reset_title">Tetapkan semula kata laluan</string>
+    <string name="auth_reset_subtitle">Masukkan e-mel UM anda dan kami akan menghantar pautan untuk memilih kata laluan baharu.</string>
+    <string name="auth_reset_button">Hantar pautan tetapan semula</string>
+    <string name="auth_reset_progress">Menghantar…</string>
+    <string name="auth_reset_sent">Jika %1$s mempunyai akaun, kami telah menghantar pautan tetapan semula. Semak peti masuk dan folder spam anda.</string>
+    <string name="auth_reset_no_account">Kami tidak menjumpai akaun dengan e-mel itu. Semak alamat atau cipta akaun.</string>
+    <string name="auth_reset_back">Kembali ke log masuk</string>
+</resources>

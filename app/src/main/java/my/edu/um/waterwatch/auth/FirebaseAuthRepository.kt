@@ -63,6 +63,13 @@ class FirebaseAuthRepository @Inject constructor(
         return firebaseCall { user.sendEmailVerification().await() }
     }
 
+    override suspend fun sendPasswordReset(email: String): AuthResult<Unit> {
+        val auth = session.auth ?: return AuthResult.Failure(AuthError.NotAvailable)
+        val normalized = UmEmail.normalize(email)
+        if (!UmEmail.isAllowed(normalized)) return AuthResult.Failure(AuthError.NotUmEmail)
+        return firebaseCall { auth.sendPasswordResetEmail(normalized).await() }
+    }
+
     override suspend fun refreshVerification(): Boolean {
         val user = session.auth?.currentUser ?: return false
         try {
