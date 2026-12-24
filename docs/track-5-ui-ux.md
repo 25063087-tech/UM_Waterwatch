@@ -28,7 +28,8 @@ FR2.1 keeps the values in T6's schema: clear/brown/green/grey, clear/cloudy/murk
 
 - TC-22: Switch between English and Malay, light and dark, then increase system font size. Check targets and read labels in TalkBack.
 - TC-23: Open the same site from a map marker and Browse sites. Check condition labels, trend filters, charts with empty weeks and with zero reports, flagged data exclusion, and photos with missing URLs.
-- TC-01 and TC-24: Check member, steward and admin with verified UM test identities. Use an active non-demo Firebase test site. Validate endpoints, blank optional measurements, and out-of-range input. Compare a confirmed save with a queued write.
+- TC-23 trend figures: For one emulator site, use three included observations in the current campus week: murky with litter and algae, cloudy with litter, and clear with litter. Add a fourth observation marked `flagged: true`. Verify litter is 3 of 3 (100%), cloudy or murky water is 2 of 3 (67%), and algae is 1 of 3 (33%). Add one clean observation to the previous campus week and leave the week before that empty. Verify the previous week shows 0 of 1 (0%) and the empty week shows “No observations”.
+- TC-01 and TC-24: Check member, steward and admin with verified UM test identities. Use an active non-demo Firebase test site. Validate endpoints, blank optional measurements, and out-of-range input. Compare a confirmed save with a queued write. With the site page open on one device, use an admin on another to promote the member to steward. Verify Add measurement appears without reopening the page. Open the form, then restore the member role. Verify the form closes and the site details remain visible.
 
 | Area | Before | Current change | Evidence to collect |
 | --- | --- | --- | --- |

@@ -8,10 +8,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.sites.readings.ReadingForm
+import my.edu.um.waterwatch.sites.readings.canRecordReadings
 import javax.inject.Inject
 
 internal const val SITE_ID_ARG = "siteId"
@@ -36,15 +37,23 @@ internal class SitePageViewModel @Inject constructor(
     val page = _page.asStateFlow()
     private val _reading = MutableStateFlow(ReadingStatus.IDLE)
     val reading = _reading.asStateFlow()
+    private val _hasReadingRole = MutableStateFlow(false)
+    val hasReadingRole = _hasReadingRole.asStateFlow()
     private var loadJob: Job? = null
     private var saveJob: Job? = null
 
     init {
         viewModelScope.launch {
-            session.observeWriterUid().collect {
+            session.observeWriterUid().collectLatest { uid ->
+                _hasReadingRole.value = false
                 saveJob?.cancel()
                 _reading.value = ReadingStatus.IDLE
                 reload()
+                if (uid != null) {
+                    session.observeRole(uid).collect { role ->
+                        _hasReadingRole.value = canRecordReadings(role)
+                    }
+                }
             }
         }
     }
@@ -75,7 +84,7 @@ internal class SitePageViewModel @Inject constructor(
 
     fun record(form: ReadingForm) {
         val data = (_page.value as? SitePageState.Ready)?.data ?: return
-        if (!data.canRecord || _reading.value == ReadingStatus.SAVING) return
+        if (!_hasReadingRole.value || data.site.demo || _reading.value == ReadingStatus.SAVING) return
         _reading.value = ReadingStatus.SAVING
         saveJob = viewModelScope.launch {
             _reading.value = try {

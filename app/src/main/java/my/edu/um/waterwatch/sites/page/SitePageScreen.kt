@@ -68,9 +68,11 @@ import java.time.format.FormatStyle
 internal fun SitePageScreen(onBack: () -> Unit, viewModel: SitePageViewModel = hiltViewModel()) {
     val page by viewModel.page.collectAsStateWithLifecycle()
     val reading by viewModel.reading.collectAsStateWithLifecycle()
+    val hasReadingRole by viewModel.hasReadingRole.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf(false) }
     val data = (page as? SitePageState.Ready)?.data
-    val canEdit = data?.canRecord == true
+    val canEdit = hasReadingRole && data?.site?.demo == false
+    val showForm = editing && canEdit
     val leavingAllowed = reading != ReadingStatus.SAVING
     val isSaved = reading == ReadingStatus.SAVED || reading == ReadingStatus.QUEUED
     LaunchedEffect(isSaved, canEdit) {
@@ -78,15 +80,15 @@ internal fun SitePageScreen(onBack: () -> Unit, viewModel: SitePageViewModel = h
     }
     // Coming back from another tab: an admin may have edited the site or left out an observation there.
     LaunchedEffect(Unit) { viewModel.refreshShownPage() }
-    BackHandler(enabled = editing || !leavingAllowed) {
+    BackHandler(enabled = showForm || !leavingAllowed) {
         if (leavingAllowed) editing = false
     }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(if (editing) R.string.reading_add else R.string.site_details)) },
+            title = { Text(stringResource(if (showForm) R.string.reading_add else R.string.site_details)) },
             navigationIcon = {
-                IconButton(enabled = leavingAllowed, onClick = { if (editing) editing = false else onBack() }) {
+                IconButton(enabled = leavingAllowed, onClick = { if (showForm) editing = false else onBack() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.site_back))
                 }
             },
@@ -100,10 +102,10 @@ internal fun SitePageScreen(onBack: () -> Unit, viewModel: SitePageViewModel = h
                 Text(stringResource(if (state == SitePageState.Failed) R.string.site_load_failed else R.string.site_missing))
                 PrimaryActionButton(stringResource(R.string.location_retry), onClick = { viewModel.reload() })
             }
-            is SitePageState.Ready -> if (editing && state.data.canRecord) {
+            is SitePageState.Ready -> if (showForm) {
                 StewardReadingForm(state.data.site.name, reading, viewModel::record, Modifier.weight(1f))
             } else {
-                SiteDetailsContent(state.data, reading, onAddReading = {
+                SiteDetailsContent(state.data, reading, canEdit, onAddReading = {
                     viewModel.clearReadingStatus()
                     editing = true
                 })
@@ -113,7 +115,12 @@ internal fun SitePageScreen(onBack: () -> Unit, viewModel: SitePageViewModel = h
 }
 
 @Composable
-private fun SiteDetailsContent(data: SitePageData, status: ReadingStatus, onAddReading: () -> Unit) {
+private fun SiteDetailsContent(
+    data: SitePageData,
+    status: ReadingStatus,
+    canEdit: Boolean,
+    onAddReading: () -> Unit,
+) {
     val site = data.site
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -182,7 +189,7 @@ private fun SiteDetailsContent(data: SitePageData, status: ReadingStatus, onAddR
                 )
             }
         }
-        if (data.canRecord) {
+        if (canEdit) {
             item { PrimaryActionButton(stringResource(R.string.reading_add), onClick = onAddReading) }
         }
     }
@@ -244,6 +251,7 @@ private fun SiteDetailsPreview() {
         SiteDetailsContent(
             SitePageData(sample, null, weeklyTrends(emptyList(), Instant.now()), emptyList(), emptyList()),
             ReadingStatus.IDLE,
+            canEdit = false,
             onAddReading = {},
         )
     }

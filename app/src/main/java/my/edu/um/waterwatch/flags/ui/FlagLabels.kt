@@ -5,6 +5,7 @@ import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.FlagReason
 import my.edu.um.waterwatch.core.model.FlagStatus
 import my.edu.um.waterwatch.core.model.Observation
+import my.edu.um.waterwatch.core.photos.isDriveThumbnailLink
 import my.edu.um.waterwatch.observe.toForm
 import my.edu.um.waterwatch.profile.ObservationHistoryItem
 
@@ -31,5 +32,5 @@ internal fun Observation.toHistoryItem(siteName: String?): ObservationHistoryIte
     checklist = toForm().checklist,
     offSite = offSiteFlag,
     waitingToSync = createdAt == null,
-    photoUri = photoUrl?.takeIf { it.startsWith("https://") },
+    photoUri = photoUrl?.takeIf(::isDriveThumbnailLink),
 )

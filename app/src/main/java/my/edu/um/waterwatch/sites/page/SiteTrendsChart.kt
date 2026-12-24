@@ -49,25 +49,24 @@ internal fun SiteTrendsChart(weeks: List<WeekTrend>) {
                 Text(stringResource(metric.explanation()), style = MaterialTheme.typography.bodySmall)
                 weeks.forEach { week ->
                     val date = dateFormat.format(week.start)
-                    if (week.observations == 0) {
+                    val fraction = week.fraction(metric)
+                    if (fraction == null) {
                         Text(
                             stringResource(R.string.site_week_empty, date),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     } else {
-                        val count = week.count(metric)
-                        val fraction = count.toFloat() / week.observations
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 stringResource(
-                                    R.string.site_week_value, date, count, week.observations,
-                                    percentFormat.format(fraction.toDouble()),
+                                    R.string.site_week_value, date, week.count(metric), week.observations,
+                                    percentFormat.format(fraction),
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             // The adjacent label exposes the exact numerator, denominator and percentage.
                             LinearProgressIndicator(
-                                progress = { fraction },
+                                progress = { fraction.toFloat() },
                                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
                             )
                         }
