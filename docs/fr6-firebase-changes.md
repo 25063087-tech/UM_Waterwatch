@@ -1,14 +1,14 @@
 # Firebase changes for FR6.1 and FR6.2
 
-Proposal for the Firebase owner. Nothing here is in `firestore.rules` yet, and nothing has been deployed.
+For the Firebase owner. The FR6.2 rules below are in `firestore.rules` and were deployed to `um-waterwatch-dev` on 2026-12-24. The steps below are kept for setting up another Firebase project.
 
 ## FR6.1 Edit sites
 
-No change needed. The current rules already let an admin update `name`, `waterBodyId`, `lat`, `lng`, `description`, `active` and `demo`, and refuse everyone else. The app sends only the fields that changed. "Current" means the `firestore.rules` in the working tree, which reads the role from `users/{uid}.role`. If the deployed version still reads the role from the sign-in token, deploy the working tree version first, or the server will refuse admins whose role is set only in their profile.
+No change needed. The current rules already let an admin update `name`, `waterBodyId`, `lat`, `lng`, `description`, `active` and `demo`, and refuse everyone else. The app sends only the fields that changed.
 
 ## FR6.2 Flag observations
 
-The current rules let only admins set `flagged` and `flagReason` on an observation. Members have nowhere to report a problem, and there is no record of a review. Until the block below is deployed, a member's report fails with "Could not send the report" and the admin's list shows "Could not load the reports".
+Without the block below, the rules let only admins set `flagged` and `flagReason` on an observation. Members have nowhere to report a problem, and there is no record of a review. In a project where the block below is not deployed, a member's report fails with "Could not send the report" and the admin's list shows "Could not load the reports".
 
 ### 1. New collection `observationFlags/{observationId}_{reporterUid}`
 
@@ -30,7 +30,7 @@ The id holds the observation and the reporter, so a second flag by the same pers
 
 ### 2. New rules
 
-Add this inside `match /databases/{database}/documents`, for example after the `observations` block. It uses helper functions that are already in the file.
+This is in `firestore.rules`, after the `observations` block. It uses helper functions that were already in the file.
 
 ```
     // ---------- observationFlags/{observationId}_{reporterUid} ----------
@@ -93,8 +93,8 @@ None. The three queries (`reporterUid ==`, `status ==`, and newest by `createdAt
 
 ### 4. Test and deploy
 
-1. Add the block to `firestore.rules`.
-2. Run `npm test` in `tools/rules-test`. The FR6.2 tests in `test/observation-flags.test.js` are skipped until the block is there.
+1. Done: the block is in `firestore.rules`.
+2. Run `npm test` in `tools/rules-test`. The FR6.2 tests in `test/observation-flags.test.js` were skipped until the block was there, so they run now.
 3. Deploy with `firebase deploy --only firestore:rules`.
 
 ## For you to decide

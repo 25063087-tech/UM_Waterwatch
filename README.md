@@ -12,7 +12,7 @@ Firestore collections are owned by Track 6 and described in [docs/firestore-sche
 |---|---|---|
 | FR1.1 Sign-up with a UM email, verification, login, profile | Done | `auth/`, `profile/` |
 | FR1.2 Password reset by email | Done | `auth/` |
-| FR1.3 Roles: member, steward, admin | Done in code, tested. Needs the new rules deployed and a first admin (below) | `auth/`, `core/session/` |
+| FR1.3 Roles: member, steward, admin | Done in code, tested. The rules are deployed. Needs a first admin (below) | `auth/`, `core/session/` |
 | FR2.1 Water observation, GPS, 100 m off-site flag, photo | Done | `observe/` |
 | FR2.2 Wildlife sighting | Done | `wildlife/` |
 | FR2.3 My activity | Done | `profile/` |
@@ -24,7 +24,7 @@ Firestore collections are owned by Track 6 and described in [docs/firestore-sche
 | FR5.1 Admin creates events | Done, tested. No push notifications: new events appear live in the Events tab | `events/` |
 | FR5.2, FR5.3 Registration, QR check-in, results | Done. The QR scan has not been tried on two phones | `events/` |
 | FR6.1 Edit sites | Done | `sites/admin/` |
-| FR6.2 Flag observations | App done. Needs the security rules in [docs/fr6-firebase-changes.md](docs/fr6-firebase-changes.md) before it works | `flags/` |
+| FR6.2 Flag observations | Done. The rules are deployed ([details](docs/fr6-firebase-changes.md)) | `flags/` |
 | FR6.3 CSV export | Not started | |
 
 ### Known limits

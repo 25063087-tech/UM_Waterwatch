@@ -228,6 +228,57 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- observationFlags/{observationId}_{reporterUid} ----------
+
+    function flaggedObservation(observationId) {
+      return /databases/$(database)/documents/observations/$(observationId);
+    }
+
+    // FR6.2: any member, once per observation. The observation itself is not touched.
+    function isValidNewFlag(flagId) {
+      let d = incoming();
+      return hasExactly(['observationId', 'reporterUid', 'reason', 'note', 'status', 'reviews',
+          'createdAt', 'reviewedAt', 'demo'])
+        && d.reporterUid == myUid()
+        && d.observationId is string
+        && flagId == d.observationId + '_' + myUid()
+        && exists(flaggedObservation(d.observationId))
+        && d.reason in ['incorrect', 'wrong_place', 'inappropriate', 'other']
+        && isOptionalString(d.note, 500)
+        && (d.reason != 'other' || (d.note is string && d.note.size() > 0))
+        && d.status == 'open' && d.reviews == [] && d.reviewedAt == null
+        && isNewRecord();
+    }
+
+    // One decision is added and earlier ones stay. The observation must agree with it
+    // once the whole transaction is applied, unless it no longer exists.
+    function isValidFlagDecision() {
+      let d = incoming();
+      let before = resource.data.reviews;
+      let entry = d.reviews[before.size()];
+      return changedKeys().hasOnly(['status', 'reviews', 'reviewedAt'])
+        && d.status in ['upheld', 'dismissed']
+        && d.reviewedAt == request.time
+        && d.reviews.size() == before.size() + 1
+        // An empty list cannot be sliced.
+        && (before.size() == 0 || d.reviews[0:before.size()] == before)
+        && entry.keys().hasAll(['status', 'byUid', 'at', 'note'])
+        && entry.keys().hasOnly(['status', 'byUid', 'at', 'note'])
+        && entry.status == d.status
+        && entry.byUid == myUid()
+        && isDeviceTime(entry.at)
+        && isOptionalString(entry.note, 500)
+        && ((d.status == 'dismissed' && !exists(flaggedObservation(d.observationId)))
+          || getAfter(flaggedObservation(d.observationId)).data.flagged == (d.status == 'upheld'));
+    }
+
+    match /observationFlags/{flagId} {
+      allow read: if (isMember() && resource.data.reporterUid == myUid()) || isAdmin();
+      allow create: if isMember() && isValidNewFlag(flagId);
+      allow update: if isAdmin() && isValidFlagDecision();
+      allow delete: if false;
+    }
+
     // ---------- sightings/{id} ----------
 
     match /sightings/{sightingId} {

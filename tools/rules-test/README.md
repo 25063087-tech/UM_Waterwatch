@@ -23,6 +23,7 @@ The emulator prints `PERMISSION_DENIED` for every request a test expects to be r
 - **Steward readings:** stewards and admins only (TC-01), within `StewardReadingRanges` (TC-24).
 - **Incidents:** start as `new`. Only admins change the status, one step at a time: `new`, `assigned`, `in_progress`, `resolved`. The team is chosen when it is assigned and then stays the same. Each change appends exactly one history entry (TC-04, TC-05). Members read only their own.
 - **Events:** only admins create them, with a title, a known type and site, at least one place and an end after the start (FR5.1). Registration and the `registeredCount` change must happen in one batch or transaction, and never past capacity. QR check-in must match the private secret, during the event ±1 hour (TC-08). Only admins record outcomes (TC-09).
+- **Observation flags:** a member flags an observation once and reads only their own flags. Only admins decide. Each decision adds one review entry and must agree with the observation's `flagged` value (FR6.2).
 - **Sites:** admins edit the editable fields but never the condition, which the app works out from observations (FR4.1).
 
 The Admin SDK (seed script) skips these rules.

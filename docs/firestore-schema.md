@@ -116,7 +116,7 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | smell | `none` \| `earthy` \| `sewage` \| `chemical` | R | What kind of smell |
 | litter | `none` \| `some` \| `alot` | R | |
 | film, algae, deadFish | boolean | | Missing reads as `false` |
-| photoUrl | string? | | Set when the queued upload finishes |
+| photoUrl | string? | | Set when the queued upload finishes. The rules accept only the photo service's `drive.google.com/thumbnail` link, here and in the other collections |
 | note | string? | | |
 | lat, lng | number | R | Device GPS when the observation was made |
 | distanceFromSiteM | number | R | Distance from lat/lng to the site |
@@ -127,8 +127,8 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | flagReason | string? | | Admin only |
 | demo | boolean | | |
 
-### `observationFlags/{observationId}_{reporterUid}` (proposed)
-What members report about an observation, and the admins' decisions (FR6.2). The app uses it, but `firestore.rules` does not allow it yet. Fields and rules: [fr6-firebase-changes.md](fr6-firebase-changes.md).
+### `observationFlags/{observationId}_{reporterUid}`
+What members report about an observation, and the admins' decisions (FR6.2). The rules for it are deployed. Fields and rules: [fr6-firebase-changes.md](fr6-firebase-changes.md).
 
 ### `sightings/{id}`
 | Field | Type | | Notes |
