@@ -62,10 +62,13 @@ class RoleManagementViewModelTest {
     }
 
     @Test
-    fun `admin cannot be handed out from the app`() {
-        val vm = RoleManagementViewModel(RecordingRoleService())
+    fun `a user can be made an admin`() {
+        val service = RecordingRoleService()
+        val vm = RoleManagementViewModel(service)
+        vm.onEmailChange("ali@siswa.um.edu.my")
         vm.onRoleChange(UserRole.ADMIN)
-        assertEquals(UserRole.STEWARD, vm.uiState.value.newRole)
+        vm.submit()
+        assertEquals(listOf("ali@siswa.um.edu.my" to UserRole.ADMIN), service.calls)
     }
 
     @Test
@@ -73,6 +76,7 @@ class RoleManagementViewModelTest {
         listOf(
             RoleChangeError.NotFound,
             RoleChangeError.PermissionDenied,
+            RoleChangeError.OwnRole,
             RoleChangeError.Network,
             RoleChangeError.NotAvailable,
         ).forEach { error ->
@@ -81,14 +85,6 @@ class RoleManagementViewModelTest {
             vm.submit()
             assertEquals(RoleManagementResult.Failed(error), vm.uiState.value.result)
         }
-    }
-
-    @Test
-    fun `the placeholder service never reports a promotion`() {
-        val vm = RoleManagementViewModel(StubRoleAdminService())
-        vm.onEmailChange("ali@siswa.um.edu.my")
-        vm.submit()
-        assertEquals(RoleManagementResult.Failed(RoleChangeError.NotAvailable), vm.uiState.value.result)
     }
 
     @Test

@@ -62,6 +62,17 @@ object SchemaFixtures {
         note = "Plastic bottles by the jetty",
     )
 
+    val flag = ObservationFlag(
+        observationId = "obs-0001",
+        reporterUid = "uid-badrul",
+        reason = FlagReason.OTHER,
+        note = "This is a photo of the car park",
+        status = FlagStatus.UPHELD,
+        reviews = listOf(FlagDecision(FlagStatus.UPHELD, byUid = "uid-admin", at = deviceTime, note = "Agreed")),
+        createdAt = serverTime,
+        reviewedAt = serverTime,
+    )
+
     val sighting = Sighting(
         id = "sgt-0001",
         siteId = "tv-boathouse",

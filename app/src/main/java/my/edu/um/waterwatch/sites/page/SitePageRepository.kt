@@ -23,6 +23,7 @@ import my.edu.um.waterwatch.core.model.firestore.WaterBodyCodec
 import my.edu.um.waterwatch.observe.InMemoryObservationRepository
 import my.edu.um.waterwatch.observe.toStored
 import my.edu.um.waterwatch.sites.DemoSiteRepository
+import my.edu.um.waterwatch.sites.assessedFrom
 import my.edu.um.waterwatch.sites.readings.ReadingForm
 import my.edu.um.waterwatch.sites.readings.canRecordReadings
 import java.time.Instant
@@ -36,7 +37,11 @@ internal data class SitePageData(
     val photos: List<String>,
     val readings: List<StewardReading>,
     val canRecord: Boolean = false,
+    /** The newest ones, for reporting a problem (FR6.2). Null in demo mode, which has no server to report to. */
+    val observations: List<Observation>? = null,
 )
+
+private const val RECENT_OBSERVATIONS = 10
 
 internal enum class ReadingWrite { SAVED, QUEUED, DENIED }
 
@@ -52,10 +57,11 @@ internal class SitePageRepository @Inject constructor(
         if (db == null || uid == null) {
             val demo = demos.getSites().firstOrNull { it.id == siteId } ?: return null
             val local = localObservations.submitted().filter { it.siteId == siteId }
+            val stored = local.map { it.toStored("local") }
             return SitePageData(
-                site = Site(demo.id, demo.name, "", demo.position, demo = true),
+                site = Site(demo.id, demo.name, "", demo.position, demo = true).assessedFrom(stored, now),
                 waterBody = null,
-                weeks = weeklyTrends(local.map { it.toStored("local") }, now),
+                weeks = weeklyTrends(stored, now),
                 photos = local.sortedByDescending { it.deviceTime }.mapNotNull { it.photoUri }.distinct().take(4),
                 readings = emptyList(),
             )
@@ -91,12 +97,13 @@ internal class SitePageRepository @Inject constructor(
         }
         check(session.writerUid == uid) { "Firebase session changed" }
         return SitePageData(
-            site = site,
+            site = site.assessedFrom(recent, now),
             waterBody = waterBody,
             weeks = weeklyTrends(recent, now),
             photos = recent.mapNotNull(Observation::photoUrl).filter { it.startsWith("https://") }.distinct().take(4),
             readings = readings,
             canRecord = canRecordReadings(role),
+            observations = recent.take(RECENT_OBSERVATIONS),
         )
     }
 

@@ -16,8 +16,8 @@ private val UserRole.rank: Int
     }
 
 /**
- * The role named by the `role` custom claim in the ID token. Anything missing or
+ * The role stored in the user's profile. Anything missing or
  * unknown counts as a member, so a bad value can never unlock more.
  */
-fun roleFromClaim(claim: String?): UserRole =
-    UserRole.entries.firstOrNull { it.wire == claim } ?: UserRole.MEMBER
+fun roleFromStored(role: String?): UserRole =
+    UserRole.entries.firstOrNull { it.wire == role } ?: UserRole.MEMBER

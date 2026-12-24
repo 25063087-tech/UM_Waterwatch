@@ -49,6 +49,11 @@ internal class SitePageViewModel @Inject constructor(
         }
     }
 
+    /** Updates a page that is already on screen. The first load is started by init. */
+    fun refreshShownPage() {
+        if (_page.value is SitePageState.Ready) reload(showLoading = false)
+    }
+
     fun reload(showLoading: Boolean = true) {
         loadJob?.cancel()
         if (showLoading) _page.value = SitePageState.Loading
@@ -58,7 +63,8 @@ internal class SitePageViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                SitePageState.Failed
+                // A quiet refresh that fails keeps the page, and any form open on it.
+                _page.value.takeIf { !showLoading && it is SitePageState.Ready } ?: SitePageState.Failed
             }
         }
     }

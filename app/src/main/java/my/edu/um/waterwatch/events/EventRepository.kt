@@ -1,11 +1,11 @@
 package my.edu.um.waterwatch.events
 
 import kotlinx.coroutines.flow.Flow
+import my.edu.um.waterwatch.core.model.CAMPUS_ZONE
 import my.edu.um.waterwatch.core.model.Event
 import my.edu.um.waterwatch.core.model.EventOutcome
 import my.edu.um.waterwatch.core.model.EventRegistration
 import java.time.Instant
-import java.time.ZoneId
 import java.util.UUID
 
 interface EventRepository {
@@ -38,11 +38,9 @@ data class EventsData(
     }
 }
 
-// FR5.2 uses the campus calendar day even when the phone is set to another zone.
-private val campusZone = ZoneId.of("Asia/Kuala_Lumpur")
-
+// FR5.2: check-in is only for the campus calendar day of the event.
 fun Event.canCheckIn(now: Instant): Boolean =
-    now.atZone(campusZone).toLocalDate() == start.atZone(campusZone).toLocalDate() &&
+    now.atZone(CAMPUS_ZONE).toLocalDate() == start.atZone(CAMPUS_ZONE).toLocalDate() &&
         now >= start.minusSeconds(3600) && now <= end.plusSeconds(3600)
 
 internal fun Event.asNew(id: String, demo: Boolean): Event {

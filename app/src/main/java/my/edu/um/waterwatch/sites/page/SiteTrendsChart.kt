@@ -21,19 +21,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.core.os.ConfigurationCompat
 import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.ui.components.ChoiceChip
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SiteTrendsChart(weeks: List<WeekTrend>) {
     var metric by rememberSaveable { mutableStateOf(TrendMetric.LITTER) }
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val percentFormat = NumberFormat.getPercentInstance(locale)
 

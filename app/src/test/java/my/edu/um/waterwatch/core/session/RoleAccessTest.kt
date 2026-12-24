@@ -28,17 +28,17 @@ class RoleAccessTest {
     }
 
     @Test
-    fun `claim values map to roles`() {
-        assertEquals(UserRole.ADMIN, roleFromClaim("admin"))
-        assertEquals(UserRole.STEWARD, roleFromClaim("steward"))
-        assertEquals(UserRole.MEMBER, roleFromClaim("member"))
+    fun `stored values map to roles`() {
+        assertEquals(UserRole.ADMIN, roleFromStored("admin"))
+        assertEquals(UserRole.STEWARD, roleFromStored("steward"))
+        assertEquals(UserRole.MEMBER, roleFromStored("member"))
     }
 
     @Test
-    fun `missing or unknown claim counts as member`() {
-        assertEquals(UserRole.MEMBER, roleFromClaim(null))
-        assertEquals(UserRole.MEMBER, roleFromClaim(""))
-        assertEquals(UserRole.MEMBER, roleFromClaim("superuser"))
-        assertEquals(UserRole.MEMBER, roleFromClaim("Admin"))
+    fun `missing or unknown role counts as member`() {
+        assertEquals(UserRole.MEMBER, roleFromStored(null))
+        assertEquals(UserRole.MEMBER, roleFromStored(""))
+        assertEquals(UserRole.MEMBER, roleFromStored("superuser"))
+        assertEquals(UserRole.MEMBER, roleFromStored("Admin"))
     }
 }

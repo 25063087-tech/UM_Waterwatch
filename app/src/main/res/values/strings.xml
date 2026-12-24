@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">UM WaterWatch</string>
     <string name="nav_map">Map</string>
     <string name="nav_log">Log</string>
@@ -13,7 +13,6 @@
     <string name="map_close_marker">Close marker details</string>
     <string name="observation_title">Log an Observation</string>
     <string name="events_title">Events</string>
-    <string name="events_message">Environmental events will be listed here.</string>
     <string name="profile_title">My activity</string>
     <string name="profile_subtitle">Your contributions to monitoring water around UM.</string>
     <string name="profile_not_signed_in">Not signed in</string>
@@ -185,7 +184,6 @@
     <string name="site_concern">Concern</string>
     <string name="site_no_data">No data</string>
     <string name="site_condition_count">Observations used in the 14-day assessment: %1$d</string>
-    <string name="site_condition_pending">No condition assessment is available yet.</string>
     <string name="site_reason_pollution">Recent reports show signs of pollution.</string>
     <string name="site_reason_litter">At least three recent reports recorded a lot of litter.</string>
     <string name="site_reason_watch">Several recent observations recorded warning signs.</string>
@@ -217,7 +215,8 @@
     <string name="reading_turbidity">Turbidity (NTU)</string>
     <string name="reading_oxygen">Dissolved oxygen (mg/L)</string>
     <string name="reading_range">Allowed range: %1$d–%2$d</string>
-    <string name="reading_out_of_range">Enter a number between %1$d and %2$d.</string>
+    <!-- The numbers are the ends of a range, not a count of anything, so there is no plural form. -->
+    <string name="reading_out_of_range" tools:ignore="PluralsCandidate">Enter a number between %1$d and %2$d.</string>
     <string name="reading_save">Save measurement</string>
     <string name="reading_saving">Saving…</string>
     <string name="reading_saved">Measurement saved.</string>
@@ -263,10 +262,14 @@
     <string name="auth_rule_met">done</string>
     <string name="auth_rule_not_met">not yet</string>
     <string name="auth_name_empty">Enter your full name.</string>
-    <string name="auth_name_too_long">Use at most %1$d characters.</string>
+    <plurals name="auth_name_too_long">
+        <item quantity="one">Use at most %1$d character.</item>
+        <item quantity="other">Use at most %1$d characters.</item>
+    </plurals>
     <string name="auth_age_empty">Enter your age.</string>
     <string name="auth_age_not_number">Enter your age as a number.</string>
-    <string name="auth_age_range">Age must be between %1$d and %2$d.</string>
+    <!-- The numbers are the ends of a range, not a count of anything, so there is no plural form. -->
+    <string name="auth_age_range" tools:ignore="PluralsCandidate">Age must be between %1$d and %2$d.</string>
     <string name="auth_error_invalid_credentials">The email or password is incorrect.</string>
     <string name="auth_error_email_in_use">An account with this email already exists. Log in instead.</string>
     <string name="auth_error_weak_password">Firebase rejected this password as too weak. Choose a stronger one.</string>
@@ -307,7 +310,10 @@
     <string name="profile_edit">Edit profile</string>
     <string name="profile_edit_title">Edit profile</string>
     <string name="profile_bio_counter">%1$d/%2$d</string>
-    <string name="profile_bio_too_long">Use at most %1$d characters.</string>
+    <plurals name="profile_bio_too_long">
+        <item quantity="one">Use at most %1$d character.</item>
+        <item quantity="other">Use at most %1$d characters.</item>
+    </plurals>
     <string name="profile_bio_remove">Remove bio</string>
     <string name="profile_save">Save</string>
     <string name="profile_saving">Saving…</string>

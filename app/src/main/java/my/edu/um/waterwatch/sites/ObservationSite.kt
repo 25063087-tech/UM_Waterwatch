@@ -8,8 +8,8 @@ import my.edu.um.waterwatch.core.model.SiteCondition
  *
  * This is not the Firestore document. Track 6 may store more fields.
  *
- * @property condition Written by the site condition function (Track 2). Sites it has
- *   not scored, and the demo sites, are [SiteCondition.NO_DATA].
+ * @property condition Current only from [SiteRepository.getSitesWithConditions], which works
+ *   it out from observations. Otherwise it is the stored value, which the seed script wrote.
  * @property demo True for test data: the built-in demo sites, and Firestore sites the
  *   seed script wrote with `demo: true`. The Log screen says so for these sites only.
  */

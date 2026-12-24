@@ -12,7 +12,7 @@ export async function createEnv() {
   });
 }
 
-/** Signed-in users. Tokens carry the claims the rules read. */
+/** Signed-in users. The rules read `role` from their profile, not from the token. */
 export const USERS = {
   member: { uid: 'alice', email: 'alice@siswa.um.edu.my', email_verified: true },
   otherMember: { uid: 'bob', email: 'bob@um.edu.my', email_verified: true },
@@ -24,7 +24,7 @@ export const USERS = {
 
 export function db(env, who) {
   if (!who) return env.unauthenticatedContext().firestore();
-  const { uid, ...claims } = USERS[who];
+  const { uid, role, ...claims } = USERS[who];
   return env.authenticatedContext(uid, claims).firestore();
 }
 
@@ -35,6 +35,9 @@ export const fromNow = (ms) => Timestamp.fromMillis(Date.now() + ms);
 export async function seedBase(env) {
   await env.withSecurityRulesDisabled(async (context) => {
     const store = context.firestore();
+    for (const who of ['steward', 'admin']) {
+      await setDoc(doc(store, `users/${USERS[who].uid}`), profile(who, { role: USERS[who].role, createdAt: Timestamp.now() }));
+    }
     await setDoc(doc(store, 'waterBodies/tasik-varsiti'), { name: 'Tasik Varsiti', type: 'lake', outline: [], demo: false });
     await setDoc(doc(store, 'sites/tv-north'), {
       name: 'North bank', waterBodyId: 'tasik-varsiti', lat: 3.1223, lng: 101.654,
@@ -42,6 +45,14 @@ export async function seedBase(env) {
       conditionObservationCount: 3, conditionUpdatedAt: Timestamp.now(), demo: false,
     });
   });
+}
+
+/** A profile as the app writes it at sign-up. */
+export function profile(who, overrides = {}) {
+  return {
+    name: 'Alice', email: USERS[who].email, age: 21, bio: null, role: 'member', language: 'en',
+    fcmToken: null, createdAt: serverTimestamp(), demo: false, ...overrides,
+  };
 }
 
 /** A valid new observation from `uid`, as ObservationCodec.encode writes it. */

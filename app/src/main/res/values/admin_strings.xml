@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR6.1 site management and FR6.2 observation flags. -->
+    <string name="admin_saved">Saved.</string>
+    <string name="admin_saving">Saving…</string>
+    <string name="admin_error_changed">Someone else changed this first. Go back and check it, then try again.</string>
+    <string name="admin_error_denied">The server refused this change. Only admins can make it.</string>
+    <string name="admin_error_offline">No internet connection. Nothing was changed.</string>
+    <string name="admin_error_failed">Something went wrong. Nothing was changed.</string>
+    <string name="sites_manage_title">Manage sites</string>
+    <string name="sites_manage_body">Edit site names, positions and descriptions, or hide a site.</string>
+    <string name="sites_edit_title">Edit site</string>
+    <string name="sites_saved">%1$s was saved.</string>
+    <string name="sites_hidden">Hidden from the app</string>
+    <string name="sites_name">Site name</string>
+    <string name="sites_name_error">Enter a name (%1$d/%2$d).</string>
+    <string name="sites_water_body">Water body: %1$s</string>
+    <string name="sites_latitude">Latitude</string>
+    <string name="sites_longitude">Longitude</string>
+    <string name="sites_degrees_error">Enter degrees from -%1$d to %1$d, for example 3.1209.</string>
+    <string name="sites_description">About this ecosystem</string>
+    <string name="sites_active">Show this site</string>
+    <string name="sites_active_hint">A hidden site keeps its records but cannot be opened or chosen.</string>
+    <string name="sites_save">Save site</string>
+    <string name="flag_recent_title">Recent observations</string>
+    <string name="flag_no_observations">No observations in the last eight weeks.</string>
+    <string name="flag_action">Report a problem</string>
+    <string name="flag_already">You reported this observation.</string>
+    <string name="flag_explainer">What is wrong with this observation? An admin will check it. The observation is not changed until then.</string>
+    <string name="flag_reason_incorrect">The answers look wrong</string>
+    <string name="flag_reason_place">It was made at the wrong place</string>
+    <string name="flag_reason_inappropriate">The content is inappropriate</string>
+    <string name="flag_reason_other">Something else</string>
+    <string name="flag_note">Details (optional)</string>
+    <string name="flag_note_needed">Details (required)</string>
+    <string name="flag_send">Send report</string>
+    <string name="flag_sending">Sending…</string>
+    <string name="flag_sent">Thank you. An admin will review your report.</string>
+    <string name="flag_queued">Your report is saved on this phone and will be sent when you are online.</string>
+    <string name="flag_failed">Could not send the report. Try again.</string>
+    <string name="flags_title">Flagged observations</string>
+    <string name="flags_entry_body">Review observations that people reported as wrong or inappropriate.</string>
+    <string name="flags_open">To review</string>
+    <string name="flags_reviewed">Reviewed</string>
+    <string name="flags_none_open">Nothing to review.</string>
+    <string name="flags_none_reviewed">No reviewed reports yet.</string>
+    <string name="flags_load_failed">Could not load the reports.</string>
+    <string name="flags_status_open">Waiting for review</string>
+    <string name="flags_status_upheld">Left out of site results</string>
+    <string name="flags_status_dismissed">Kept</string>
+    <string name="flags_observation_missing">This observation no longer exists.</string>
+    <string name="flags_observer_note">Observer\'s note: %1$s</string>
+    <string name="flags_by_observer">Reported by the person who made the observation</string>
+    <string name="flags_uphold">Leave out this observation</string>
+    <string name="flags_dismiss">Keep this observation</string>
+    <string name="flags_uphold_effect">It will no longer count toward the site condition, trends or photos. The record is not deleted, and you can reverse this later.</string>
+    <string name="flags_dismiss_effect">It will count toward the site condition, trends and photos as normal.</string>
+    <string name="flags_decision_note">Note for the record (optional)</string>
+    <plurals name="sites_moved">
+        <item quantity="one">This moves the site by %1$d metre. Past observations keep the distance they recorded.</item>
+        <item quantity="other">This moves the site by %1$d metres. Past observations keep the distance they recorded.</item>
+    </plurals>
+    <plurals name="flags_count">
+        <item quantity="one">%1$d report</item>
+        <item quantity="other">%1$d reports</item>
+    </plurals>
+</resources>

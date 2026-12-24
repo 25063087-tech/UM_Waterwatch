@@ -74,13 +74,13 @@ If a `Timestamp` reaches a decoder unconverted, decoding throws `IllegalStateExc
 | email | string | R | Never exported |
 | age | integer? | | 13–120. Asked at sign-up; editable on the Me tab |
 | bio | string? | | Up to 500 characters. Optional; null when removed |
-| role | `member` \| `steward` \| `admin` | R | Mirrors the custom claim set by setRole; rules trust the claim |
+| role | `member` \| `steward` \| `admin` | R | Decides what the user may do. The rules read it (FR1.3) |
 | language | `en` \| `ms` | R | |
 | fcmToken | string? | | Required key at sign-up. The app writes null while push notifications are disabled. |
 | createdAt | timestamp | S | |
 | demo | boolean | | |
 
-Writers: the user creates their own profile with role `member` at sign-up (before verifying their email), writing every key, with `age` and `bio` as explicit null when unset. Once verified they may change `name`, `age`, `bio`, `language` and `fcmToken`. Only the setRole function changes `role`; nobody changes `email`. Readable by the user (UM email) and admins only. Passwords are never stored here: Firebase Authentication holds them.
+Writers: the user creates their own profile with role `member` at sign-up (before verifying their email), writing every key, with `age` and `bio` as explicit null when unset. Once verified they may change `name`, `age`, `bio`, `language` and `fcmToken`. Only an admin changes `role`, and never their own; nobody changes `email`. Readable by the user (UM email) and admins only. Passwords are never stored here: Firebase Authentication holds them.
 
 ### `waterBodies/{id}`
 | Field | Type | | Notes |
@@ -98,7 +98,7 @@ Writers: the user creates their own profile with role `member` at sign-up (befor
 | lat, lng | number | R | Traced on Google Maps |
 | description | string | | "About this ecosystem" (FR4.2) |
 | active | boolean | | Missing reads as `true`; admins retire a site by setting `false` (FR6.1) |
-| condition | `good` \| `watch` \| `concern` \| `no_data` | S | Written by the condition function only; missing reads as `no_data` |
+| condition | `good` \| `watch` \| `concern` \| `no_data` | S | Written by the seed script only, and not shown: the app works the condition out from observations (see [enum values](#enum-values)). Missing reads as `no_data` |
 | conditionReason | see [enum values](#enum-values) | S | A code, so the app can show it in English or Malay |
 | conditionObservationCount | integer | S | Observations the condition is based on (proposal 6.5) |
 | conditionUpdatedAt | timestamp | S | |
@@ -116,7 +116,7 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | smell | `none` \| `earthy` \| `sewage` \| `chemical` | R | What kind of smell |
 | litter | `none` \| `some` \| `alot` | R | |
 | film, algae, deadFish | boolean | | Missing reads as `false` |
-| photoUrl | string? | | Set when the queued upload finishes |
+| photoUrl | string? | | Set when the queued upload finishes. The rules accept only the photo service's `drive.google.com/thumbnail` link, here and in the other collections |
 | note | string? | | |
 | lat, lng | number | R | Device GPS when the observation was made |
 | distanceFromSiteM | number | R | Distance from lat/lng to the site |
@@ -126,6 +126,9 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | flagged | boolean | | Admin only (FR6.2). Flagged observations are left out of conditions and charts |
 | flagReason | string? | | Admin only |
 | demo | boolean | | |
+
+### `observationFlags/{observationId}_{reporterUid}`
+What members report about an observation, and the admins' decisions (FR6.2). The rules for it are deployed. Fields and rules: [fr6-firebase-changes.md](fr6-firebase-changes.md).
 
 ### `sightings/{id}`
 | Field | Type | | Notes |
@@ -211,6 +214,8 @@ Every value list is in the collection tables above. The site condition reasons a
 | `no_issues` | good | At least 3 observations and none of the above |
 | `too_few_observations` | no_data | Fewer than 3 observations |
 
+The app applies this rule itself (`sites/ConditionRule.kt`), because a server function needs the paid Firebase plan. The map and the site page both use it, on non-flagged observations with `createdAt` in the last 14 days. Nothing is written back to `sites`. Until decision 1 below is confirmed, incidents do not change a site's condition in the app: members can read only their own incidents (decision 5), so two people would see different conditions for the same site. The seed script's copy of the rule does count them.
+
 "Unusual colour" means `grey` (`WaterColour.unusual`). "Bad smell" means `sewage` or `chemical` (`WaterSmell.bad`).
 
 ## Changes from proposal 6.6
@@ -247,7 +252,9 @@ For Track 2's `firestore.indexes.json`:
 
 | Query | Used by | Index |
 |---|---|---|
-| observations where `siteId ==` and `flagged == false` and `createdAt >=` 14 days ago | Condition function, site page charts | siteId ASC, flagged ASC, createdAt DESC |
+| observations where `siteId ==` and `flagged == false` and `createdAt >=` 14 days ago | Site page condition and charts (8 weeks) | siteId ASC, flagged ASC, createdAt DESC |
+| observations where `createdAt >=` 14 days ago | Map conditions, all sites | Single field, automatic |
+| users where `email ==` | Manage roles (admins) | Single field, automatic |
 | observations where `uid ==` order by `createdAt` desc | Me tab history | uid ASC, createdAt DESC |
 | observations where `offSiteFlag == true` order by `createdAt` desc | Admin review | offSiteFlag ASC, createdAt DESC |
 | observations, readings, incidents where `demo == false` and `createdAt` in a range | CSV export (FR6.3), pilot counts | demo ASC, createdAt ASC (each collection) |

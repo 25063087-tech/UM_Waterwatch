@@ -87,7 +87,7 @@ class MapViewModel @Inject constructor(
 
     private suspend fun loadSites() {
         try {
-            val markers = sites.getSites().map(ObservationSite::toMapMarker)
+            val markers = sites.getSitesWithConditions().map(ObservationSite::toMapMarker)
             _uiState.update { state ->
                 state.copy(
                     markers = markers,

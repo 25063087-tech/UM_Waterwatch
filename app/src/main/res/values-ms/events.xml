@@ -27,11 +27,14 @@
     <string name="event_start">Mula</string>
     <string name="event_end">Tamat</string>
     <string name="event_time_error">Pilih waktu tamat selepas waktu mula.</string>
+    <string name="event_past_notice">Masa mula ini sudah berlalu. Tiada sesiapa boleh mendaftar.</string>
     <string name="event_capacity">Kapasiti (sekurang-kurangnya 1)</string>
     <string name="event_description">Penerangan</string>
     <string name="event_publish">Terbitkan acara</string>
     <string name="event_when">%1$s – %2$s MYT</string>
-    <string name="event_capacity_used">%1$d daripada %2$d tempat ditempah</string>
+    <plurals name="event_capacity_used">
+        <item quantity="other">%1$d daripada %2$d tempat ditempah</item>
+    </plurals>
     <string name="event_register">Daftar</string>
     <string name="event_joined">Berdaftar</string>
     <string name="event_checked_in">Sudah daftar masuk</string>

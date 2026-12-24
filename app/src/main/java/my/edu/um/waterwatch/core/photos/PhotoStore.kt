@@ -3,6 +3,7 @@ package my.edu.um.waterwatch.core.photos
 import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
+import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +39,7 @@ class AppPhotoStore @Inject constructor(
     private val folder: File get() = File(context.filesDir, FOLDER).apply { mkdirs() }
 
     override suspend fun keep(pickedUri: String): String? = withContext(Dispatchers.IO) {
-        val source = Uri.parse(pickedUri)
+        val source = pickedUri.toUri()
         val target = File(folder, "${UUID.randomUUID()}.${extensionOf(source)}")
         try {
             val input = context.contentResolver.openInputStream(source) ?: return@withContext null
@@ -54,7 +55,7 @@ class AppPhotoStore @Inject constructor(
     }
 
     override suspend fun discard(keptUri: String) = withContext(Dispatchers.IO) {
-        val file = Uri.parse(keptUri).takeIf { it.scheme == "file" }?.path?.let(::File) ?: return@withContext
+        val file = keptUri.toUri().takeIf { it.scheme == "file" }?.path?.let(::File) ?: return@withContext
         if (isInside(folder, file)) file.delete()
     }
 

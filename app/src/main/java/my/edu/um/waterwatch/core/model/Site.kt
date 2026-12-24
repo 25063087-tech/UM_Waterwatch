@@ -23,9 +23,9 @@ enum class WaterBodyType(override val wire: String) : WireEnum {
 /**
  * A fixed observation point on a water body. Stored at `sites/{siteId}`.
  *
- * Admins edit the descriptive fields (FR6.1). The condition fields are written only
- * by the site condition function (FR4.1). A site it has not scored yet reads as
- * [SiteCondition.NO_DATA].
+ * Admins edit the descriptive fields (FR6.1). The stored condition fields come
+ * from the seed script only; the app works out the current condition from observations
+ * (FR4.1, sites/ConditionRule.kt).
  */
 data class Site(
     val id: String,

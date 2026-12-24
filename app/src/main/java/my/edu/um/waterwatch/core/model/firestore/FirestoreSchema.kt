@@ -12,6 +12,7 @@ object FirestoreCollections {
     const val WATER_BODIES = "waterBodies"
     const val SITES = "sites"
     const val OBSERVATIONS = "observations"
+    const val OBSERVATION_FLAGS = "observationFlags"
     const val SIGHTINGS = "sightings"
     const val INCIDENTS = "incidents"
     const val STEWARD_READINGS = "stewardReadings"
@@ -85,6 +86,26 @@ object ObservationFields {
     const val FLAGGED = "flagged"
     const val FLAG_REASON = "flagReason"
     const val DEMO = "demo"
+}
+
+object ObservationFlagFields {
+    const val OBSERVATION_ID = "observationId"
+    const val REPORTER_UID = "reporterUid"
+    const val REASON = "reason"
+    const val NOTE = "note"
+    const val STATUS = "status"
+    const val REVIEWS = "reviews"
+    const val CREATED_AT = "createdAt"
+    const val REVIEWED_AT = "reviewedAt"
+    const val DEMO = "demo"
+}
+
+/** Keys of each entry in [ObservationFlagFields.REVIEWS]. */
+object FlagDecisionFields {
+    const val STATUS = "status"
+    const val BY_UID = "byUid"
+    const val AT = "at"
+    const val NOTE = "note"
 }
 
 object SightingFields {

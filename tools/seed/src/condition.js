@@ -1,7 +1,6 @@
 // Site condition, proposal section 6.3, with the proposed answer to decision 1 in
-// docs/firestore-schema.md. The seed writes it so the demo map is coloured before
-// Track 2's condition function exists; that function overwrites it on the next run.
-// If Track 2 changes the rule, change it here too.
+// docs/firestore-schema.md. The app applies the same rule to observations in
+// sites/ConditionRule.kt, without the incident part. Change both together.
 
 export const CONDITION_WINDOW_DAYS = 14;
 const MIN_OBSERVATIONS = 3;

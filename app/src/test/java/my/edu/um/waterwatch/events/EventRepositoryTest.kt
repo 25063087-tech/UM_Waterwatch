@@ -1,21 +1,16 @@
 package my.edu.um.waterwatch.events
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
 import my.edu.um.waterwatch.core.model.Event
 import my.edu.um.waterwatch.core.model.EventOutcome
 import my.edu.um.waterwatch.core.model.EventType
-import my.edu.um.waterwatch.core.model.UserRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -27,26 +22,6 @@ class EventRepositoryTest {
         "sample", "Lakeside clean-up", EventType.CLEANUP, "demo-a",
         now.plusSeconds(600), now.plusSeconds(4200), 1,
     )
-
-    @Test
-    fun `failed or stalled role lookup falls back to the member view`() = runTest {
-        assertFalse(eventAdminForDisplay { throw IOException("Token expired offline") })
-        assertFalse(eventAdminForDisplay { awaitCancellation() })
-    }
-
-    @Test
-    fun `only an admin claim shows event management controls`() = runTest {
-        assertTrue(eventAdminForDisplay { UserRole.ADMIN.wire })
-        assertFalse(eventAdminForDisplay { UserRole.STEWARD.wire })
-        assertFalse(eventAdminForDisplay { null })
-    }
-
-    @Test
-    fun `cancelling a role lookup stops the old event subscription`() {
-        assertThrows(CancellationException::class.java) {
-            runBlocking { eventAdminForDisplay { throw CancellationException("Signed out") } }
-        }
-    }
 
     @Test
     fun `registration and cancellation change both the count and the personal record`() = runBlocking {
@@ -127,5 +102,27 @@ class EventRepositoryTest {
         repository.recordOutcome(second, EventOutcome(2, 1.0))
         repository.recordOutcome(other, result)
         assertEquals(EventOutcome(5, 5.5, 12.0, 4), repository.observe().first().siteTotals("demo-a"))
+    }
+
+    @Test
+    fun `a new event needs a title, a site, places and an end after its start`() {
+        listOf(
+            event.copy(title = "  "), event.copy(title = "x".repeat(201)), event.copy(siteId = ""),
+            event.copy(capacity = 0), event.copy(end = event.start),
+        ).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) { invalid.asNew("id", demo = false) }
+        }
+        val draft = event.copy(title = " Talk ", registeredCount = 9, outcome = EventOutcome(1, 1.0))
+        assertEquals(
+            event.copy(id = "id", title = "Talk", registeredCount = 0, outcome = null, demo = false),
+            draft.asNew("id", demo = false),
+        )
+    }
+
+    @Test
+    fun `clean-ups, monitoring sessions and talks all appear in the list once created`() = runBlocking {
+        val ids = EventType.entries.associateWith { repository.create(event.copy(type = it)) }
+        val listed = repository.observe().first().events.associateBy { it.id }
+        ids.forEach { (type, id) -> assertEquals(type, listed.getValue(id).type) }
     }
 }
