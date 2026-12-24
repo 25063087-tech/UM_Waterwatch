@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -19,10 +20,13 @@ import my.edu.um.waterwatch.core.model.UserRole
 import my.edu.um.waterwatch.core.session.RequireRole
 import my.edu.um.waterwatch.core.session.RoleViewModel
 import my.edu.um.waterwatch.events.EventsScreen
+import my.edu.um.waterwatch.flags.ui.FlagReviewScreen
 import my.edu.um.waterwatch.incident.IncidentScreen
 import my.edu.um.waterwatch.observe.ObservationScreen
 import my.edu.um.waterwatch.observe.ObservationViewModel
+import my.edu.um.waterwatch.profile.AdminActions
 import my.edu.um.waterwatch.profile.PersonalActivityScreen
+import my.edu.um.waterwatch.sites.admin.SiteAdminScreen
 import my.edu.um.waterwatch.sites.map.MapScreen
 import my.edu.um.waterwatch.sites.page.SITE_ID_ARG
 import my.edu.um.waterwatch.sites.page.SitePageScreen
@@ -39,6 +43,8 @@ internal const val INCIDENT_REPORT = "incident/report"
 internal const val MAP_HOME = "map/home"
 internal const val ME_HOME = "me/home"
 internal const val ROLE_MANAGEMENT = "me/admin/roles"
+internal const val SITE_MANAGEMENT = "me/admin/sites"
+internal const val FLAG_REVIEW = "me/admin/flags"
 internal const val SITE_PAGE = "map/site/{$SITE_ID_ARG}"
 
 @Composable
@@ -99,9 +105,14 @@ fun WaterWatchNavHost(
             composable(ME_HOME) {
                 val roleViewModel: RoleViewModel = hiltViewModel()
                 val role by roleViewModel.role.collectAsState()
-                // Only an admin is offered role management (FR1.3, TC-14). The server enforces it too.
-                val openRoleManagement: (() -> Unit)? = if (role == UserRole.ADMIN) {
-                    { navController.navigate(ROLE_MANAGEMENT) { launchSingleTop = true } }
+                // Only an admin is offered these (FR1.3, TC-14). The server enforces it too.
+                val open = { route: String -> navController.navigate(route) { launchSingleTop = true } }
+                val admin = if (role == UserRole.ADMIN) {
+                    AdminActions(
+                        onManageRoles = { open(ROLE_MANAGEMENT) },
+                        onManageSites = { open(SITE_MANAGEMENT) },
+                        onReviewFlags = { open(FLAG_REVIEW) },
+                    )
                 } else {
                     null
                 }
@@ -109,17 +120,22 @@ fun WaterWatchNavHost(
                     signedIn = signedIn,
                     onRequestSignIn = onRequestSignIn,
                     onSignOut = onSignOut,
-                    onManageRoles = openRoleManagement,
+                    admin = admin,
                 )
             }
-            composable(ROLE_MANAGEMENT) {
-                RequireRole(
-                    minimum = UserRole.ADMIN,
-                    fallback = { NoAccessScreen(onBack = { navController.popBackStack() }) },
-                ) {
-                    RoleManagementScreen(onBack = { navController.popBackStack() })
-                }
-            }
+            adminScreen(ROLE_MANAGEMENT, navController) { onBack -> RoleManagementScreen(onBack) }
+            adminScreen(SITE_MANAGEMENT, navController) { onBack -> SiteAdminScreen(onBack) }
+            adminScreen(FLAG_REVIEW, navController) { onBack -> FlagReviewScreen(onBack) }
         }
     }
+}
+
+/** A screen that shows its [content] only to an admin, even if the role changes while it is open. */
+private fun NavGraphBuilder.adminScreen(
+    route: String,
+    navController: NavHostController,
+    content: @Composable (onBack: () -> Unit) -> Unit,
+) = composable(route) {
+    val onBack: () -> Unit = { navController.popBackStack() }
+    RequireRole(minimum = UserRole.ADMIN, fallback = { NoAccessScreen(onBack = onBack) }) { content(onBack) }
 }

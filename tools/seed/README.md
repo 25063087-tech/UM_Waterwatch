@@ -17,7 +17,7 @@ About 225 documents, the same ones every run:
 | `incidents` | 5 | One in each status, with history |
 | `events` | 2 | One past clean-up with an outcome and check-ins, one upcoming walk. Each has its `private/checkin` secret and registrations |
 
-The site conditions are worked out with the proposal 6.3 rule (`src/condition.js`), so the map has colours before Track 2's condition function runs. That function overwrites them.
+The site conditions are worked out with the proposal 6.3 rule (`src/condition.js`), so the seed can check that each demo site shows a different one. The app does not read them: it applies the same rule to the observations itself (`sites/ConditionRule.kt`), without the incident part. Observations count for 14 days, so seed again before a demo to bring the colours back.
 
 **The sites in `data/places.json` are real places** from Track 1's site list (21 December 2026), not yet confirmed by Water Warriors. The lake and stream outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL). The observations and conditions seeded for them are made up. Keep the ids once data exists.
 

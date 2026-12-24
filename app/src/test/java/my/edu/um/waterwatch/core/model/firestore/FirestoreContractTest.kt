@@ -21,12 +21,12 @@ class FirestoreContractTest {
         assertEquals(
             listOf(
                 "users", "waterBodies", "sites", "observations", "sightings", "incidents",
-                "stewardReadings", "events", "registrations", "private", "checkin",
+                "stewardReadings", "events", "registrations", "private", "checkin", "observationFlags",
             ),
             with(FirestoreCollections) {
                 listOf(
                     USERS, WATER_BODIES, SITES, OBSERVATIONS, SIGHTINGS, INCIDENTS,
-                    STEWARD_READINGS, EVENTS, REGISTRATIONS, EVENT_PRIVATE, CHECK_IN_DOC,
+                    STEWARD_READINGS, EVENTS, REGISTRATIONS, EVENT_PRIVATE, CHECK_IN_DOC, OBSERVATION_FLAGS,
                 )
             },
         )
@@ -86,6 +86,22 @@ class FirestoreContractTest {
             ),
             ObservationCodec.encode(SchemaFixtures.observation, server).keys,
         )
+    }
+
+    @Test
+    fun observationFlags() {
+        val stored = ObservationFlagCodec.encode(SchemaFixtures.flag, server)
+        assertEquals(
+            setOf(
+                "observationId", "reporterUid", "reason", "note", "status", "reviews", "createdAt",
+                "reviewedAt", "demo",
+            ),
+            stored.keys,
+        )
+        assertEquals("obs-0001_uid-badrul", SchemaFixtures.flag.id)
+        val decision = (stored.getValue("reviews") as List<*>).single() as Map<*, *>
+        assertEquals(setOf("status", "byUid", "at", "note"), decision.keys)
+        assertSame(server, stored["createdAt"])
     }
 
     @Test

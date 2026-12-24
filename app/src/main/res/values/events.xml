@@ -27,11 +27,15 @@
     <string name="event_start">Starts</string>
     <string name="event_end">Ends</string>
     <string name="event_time_error">Choose an end time after the start.</string>
+    <string name="event_past_notice">This start time has already passed. Nobody will be able to register.</string>
     <string name="event_capacity">Capacity (at least 1)</string>
     <string name="event_description">Description</string>
     <string name="event_publish">Publish event</string>
     <string name="event_when">%1$s – %2$s MYT</string>
-    <string name="event_capacity_used">%1$d of %2$d places booked</string>
+    <plurals name="event_capacity_used">
+        <item quantity="one">%1$d of %2$d place booked</item>
+        <item quantity="other">%1$d of %2$d places booked</item>
+    </plurals>
     <string name="event_register">Register</string>
     <string name="event_joined">Registered</string>
     <string name="event_checked_in">Checked in</string>

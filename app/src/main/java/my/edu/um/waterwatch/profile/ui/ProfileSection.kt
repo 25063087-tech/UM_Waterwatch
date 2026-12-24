@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -267,7 +268,9 @@ private fun ProfileEditorDialog(
                     supportingText = {
                         Text(
                             if (form.bioError != null) {
-                                stringResource(R.string.profile_bio_too_long, AuthValidation.BIO_MAX_LENGTH)
+                                pluralStringResource(
+                                    R.plurals.profile_bio_too_long, AuthValidation.BIO_MAX_LENGTH, AuthValidation.BIO_MAX_LENGTH,
+                                )
                             } else {
                                 stringResource(R.string.profile_bio_counter, form.bio.trim().length, AuthValidation.BIO_MAX_LENGTH)
                             },

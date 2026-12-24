@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -276,7 +277,9 @@ internal fun EmailError.message(): String = when (this) {
 @Composable
 fun NameError.message(): String = when (this) {
     NameError.Empty -> stringResource(R.string.auth_name_empty)
-    NameError.TooLong -> stringResource(R.string.auth_name_too_long, AuthValidation.NAME_MAX_LENGTH)
+    NameError.TooLong -> pluralStringResource(
+        R.plurals.auth_name_too_long, AuthValidation.NAME_MAX_LENGTH, AuthValidation.NAME_MAX_LENGTH,
+    )
 }
 
 @Composable

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import my.edu.um.waterwatch.R
+import my.edu.um.waterwatch.core.model.CAMPUS_ZONE
 import my.edu.um.waterwatch.core.model.Event
 import my.edu.um.waterwatch.core.model.EventOutcome
 import my.edu.um.waterwatch.core.model.EventType
@@ -40,7 +41,7 @@ internal fun CreateEventForm(
     var title by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(EventType.CLEANUP) }
     var siteId by rememberSaveable { mutableStateOf(sites.firstOrNull()?.id) }
-    var start by rememberSaveable { mutableStateOf(now.atZone(eventZone).toLocalDate().plusDays(1).atTime(9, 0)) }
+    var start by rememberSaveable { mutableStateOf(now.atZone(CAMPUS_ZONE).toLocalDate().plusDays(1).atTime(9, 0)) }
     var end by rememberSaveable { mutableStateOf(start.plusHours(1)) }
     var capacity by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
@@ -51,7 +52,7 @@ internal fun CreateEventForm(
         if (site != null && limit != null) {
             onCreate(Event(
                 id = "", title = title.trim(), type = type, siteId = site.id,
-                start = start.atZone(eventZone).toInstant(), end = end.atZone(eventZone).toInstant(),
+                start = start.atZone(CAMPUS_ZONE).toInstant(), end = end.atZone(CAMPUS_ZONE).toInstant(),
                 capacity = limit, description = description.trim(),
             ))
         }
@@ -72,6 +73,8 @@ internal fun CreateEventForm(
         }
         DateTimeField(R.string.event_end, end) { end = it }
         if (end <= start) ErrorText(R.string.event_time_error)
+        // Allowed, so an organiser can record an activity afterwards, but never by accident.
+        if (start.atZone(CAMPUS_ZONE).toInstant() <= now) Text(stringResource(R.string.event_past_notice))
         NumberInput(R.string.event_capacity, capacity, invalid = capacity.isNotBlank() && limit == null) {
             capacity = it
         }

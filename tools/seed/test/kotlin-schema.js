@@ -3,11 +3,13 @@
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const MODEL_DIR = new URL(
+// Not URL.pathname: on Windows that gives "/C:/...", which resolves to "C:\\C:\\...".
+const MODEL_DIR = fileURLToPath(new URL(
   '../../../app/src/main/java/my/edu/um/waterwatch/core/model/',
   import.meta.url,
-).pathname;
+));
 
 function kotlinSources() {
   const files = [];

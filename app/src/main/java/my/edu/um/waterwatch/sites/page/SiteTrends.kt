@@ -1,12 +1,12 @@
 package my.edu.um.waterwatch.sites.page
 
+import my.edu.um.waterwatch.core.model.CAMPUS_ZONE
 import my.edu.um.waterwatch.core.model.LitterLevel
 import my.edu.um.waterwatch.core.model.Observation
 import my.edu.um.waterwatch.core.model.WaterClarity
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters.previousOrSame
 
 internal enum class TrendMetric { LITTER, CLOUDY_WATER, ALGAE }
@@ -25,11 +25,10 @@ internal data class WeekTrend(
     }
 }
 
-private val campusZone = ZoneId.of("Asia/Kuala_Lumpur")
 private const val TREND_WEEKS = 8
 
 internal fun trendWindowStart(now: Instant): Instant =
-    firstTrendWeek(now).atStartOfDay(campusZone).toInstant()
+    firstTrendWeek(now).atStartOfDay(CAMPUS_ZONE).toInstant()
 
 /** Current campus week and the seven preceding weeks, in chronological order. */
 internal fun weeklyTrends(observations: List<Observation>, now: Instant): List<WeekTrend> {
@@ -55,4 +54,4 @@ private fun firstTrendWeek(now: Instant): LocalDate =
     weekOf(now).minusWeeks((TREND_WEEKS - 1).toLong())
 
 private fun weekOf(time: Instant): LocalDate =
-    time.atZone(campusZone).toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
+    time.atZone(CAMPUS_ZONE).toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))

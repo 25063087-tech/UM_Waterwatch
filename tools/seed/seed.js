@@ -6,6 +6,7 @@
 //   node seed.js --dry-run [--out file.json]
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { generateSeed } from './src/generate.js';
 import { summarise, wipeDemo, writeDocs } from './src/write.js';
@@ -19,7 +20,7 @@ const { values: args } = parseArgs({
     'no-wipe': { type: 'boolean', default: false },
     yes: { type: 'boolean', default: false },
     seed: { type: 'string', default: '6' },
-    places: { type: 'string', default: new URL('./data/places.json', import.meta.url).pathname },
+    places: { type: 'string', default: fileURLToPath(new URL('./data/places.json', import.meta.url)) },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });

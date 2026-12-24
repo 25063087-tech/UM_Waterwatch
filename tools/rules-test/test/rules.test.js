@@ -2,13 +2,13 @@
 
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  Timestamp, arrayUnion, collectionGroup, deleteDoc, doc, getDoc, getDocs, increment,
+  Timestamp, arrayUnion, collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, increment,
   query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import {
   DAY_MS, HOUR_MS, USERS, ago, createEnv, db, event, fromNow, incident, observation,
-  reading, registration, seedBase, sighting,
+  profile, reading, registration, seedBase, sighting,
 } from './helpers.js';
 
 let env;
@@ -50,11 +50,6 @@ describe('who can write (FR1.1)', () => {
 });
 
 describe('users', () => {
-  const profile = (who, overrides = {}) => ({
-    name: 'Alice', email: USERS[who].email, age: 21, bio: null, role: 'member', language: 'en',
-    fcmToken: null, createdAt: serverTimestamp(), demo: false, ...overrides,
-  });
-
   it('a new user creates their own member profile, even before verifying', async () => {
     await assertSucceeds(setDoc(doc(db(env, 'unverified'), 'users/carol'), profile('unverified')));
   });
@@ -148,6 +143,74 @@ describe('users', () => {
   });
 });
 
+describe('roles (FR1.3)', () => {
+  const stored = (who, overrides = {}) =>
+    asAdminSdk((s) => setDoc(doc(s, `users/${USERS[who].uid}`), profile(who, { createdAt: Timestamp.now(), ...overrides })));
+  const setRole = (as, uid, role) => updateDoc(doc(db(env, as), `users/${uid}`), { role });
+
+  it('an admin promotes a member to steward or admin, and returns them to member', async () => {
+    await stored('member');
+    await assertSucceeds(setRole('admin', 'alice', 'steward'));
+    await assertSucceeds(setRole('admin', 'alice', 'admin'));
+    await assertSucceeds(setRole('admin', 'alice', 'member'));
+  });
+
+  it('TC-14: members and stewards cannot change any role, including their own', async () => {
+    await stored('member');
+    await stored('otherMember');
+    for (const who of ['member', 'steward']) {
+      await assertFails(setRole(who, 'bob', 'steward'));
+      await assertFails(setRole(who, USERS[who].uid, 'admin'));
+    }
+  });
+
+  it('an admin cannot change their own role', async () => {
+    await assertFails(setRole('admin', 'frank', 'member'));
+    await assertFails(setRole('admin', 'frank', 'steward'));
+  });
+
+  it('an admin changes only the role, and only to a known one', async () => {
+    await stored('member');
+    await assertFails(setRole('admin', 'alice', 'owner'));
+    await assertFails(updateDoc(doc(db(env, 'admin'), 'users/alice'), { role: 'steward', name: 'Renamed' }));
+    await assertFails(updateDoc(doc(db(env, 'admin'), 'users/alice'), { email: 'other@um.edu.my' }));
+  });
+
+  it('an admin finds an account by its email; a member cannot', async () => {
+    await stored('member');
+    const byEmail = (who) => getDocs(query(collection(db(env, who), 'users'), where('email', '==', USERS.member.email)));
+    await assertSucceeds(byEmail('admin'));
+    await assertFails(byEmail('otherMember'));
+  });
+
+  it('a new role works at once, and so does taking it away', async () => {
+    await stored('member');
+    const add = (id) => setDoc(doc(db(env, 'member'), `stewardReadings/${id}`), reading('alice'));
+    await assertFails(add('r1'));
+    await setRole('admin', 'alice', 'steward');
+    await assertSucceeds(add('r2'));
+    await setRole('admin', 'alice', 'member');
+    await assertFails(add('r3'));
+  });
+
+  it('a role in the sign-in token is ignored', async () => {
+    const { uid, ...token } = USERS.member;
+    const store = env.authenticatedContext(uid, { ...token, role: 'admin' }).firestore();
+    await stored('member');
+    await assertFails(setDoc(doc(store, 'events/e1'), event()));
+  });
+
+  it('an admin whose email is not verified has no admin rights', async () => {
+    await stored('unverified', { role: 'admin' });
+    await assertFails(setDoc(doc(db(env, 'unverified'), 'events/e1'), event()));
+  });
+
+  it('a verified user without a profile is still a member', async () => {
+    await assertSucceeds(setDoc(doc(db(env, 'member'), 'observations/o1'), observation('alice')));
+    await assertFails(setDoc(doc(db(env, 'member'), 'events/e1'), event()));
+  });
+});
+
 describe('sites (FR6.1)', () => {
   it('members cannot edit sites', async () => {
     await assertFails(updateDoc(doc(db(env, 'member'), 'sites/tv-north'), { name: 'Mine' }));
@@ -157,7 +220,7 @@ describe('sites (FR6.1)', () => {
     await assertSucceeds(updateDoc(doc(db(env, 'admin'), 'sites/tv-north'), { name: 'North bank (path)', active: false }));
   });
 
-  it('admins cannot write the condition, which belongs to the condition function', async () => {
+  it('admins cannot write the condition, which the app works out from observations', async () => {
     await assertFails(updateDoc(doc(db(env, 'admin'), 'sites/tv-north'), { condition: 'concern' }));
   });
 
@@ -237,6 +300,14 @@ describe('observations (FR2.1)', () => {
     await assertSucceeds(updateDoc(doc(db(env, 'admin'), 'observations/o1'), { flagged: true, flagReason: 'Wrong place' }));
   });
 
+  it('FR4.1: members read the recent observations of every site; outsiders cannot', async () => {
+    await setDoc(doc(db(env, 'member'), 'observations/o1'), observation(alice));
+    const recent = (who) => getDocs(query(collection(db(env, who), 'observations'), where('createdAt', '>=', ago(14 * DAY_MS))));
+    await assertSucceeds(recent('otherMember'));
+    await assertFails(recent('outsider'));
+    await assertFails(recent('unverified'));
+  });
+
   it('nobody deletes an observation', async () => {
     await setDoc(doc(db(env, 'member'), 'observations/o1'), observation(alice));
     await assertFails(deleteDoc(doc(db(env, 'admin'), 'observations/o1')));
@@ -305,37 +376,81 @@ describe('incidents (FR3)', () => {
     await assertSucceeds(getDoc(doc(db(env, 'admin'), 'incidents/i1')));
   });
 
-  it('TC-05: an admin resolves it, adding one history entry', async () => {
+  const advance = (status, team = 'water_warriors', who = 'admin', id = 'i1') =>
+    updateDoc(doc(db(env, who), `incidents/${id}`), {
+      status, assignedTo: team, statusUpdatedAt: serverTimestamp(),
+      history: arrayUnion({ status, byUid: USERS[who].uid, at: Timestamp.now(), assignedTo: team }),
+    });
+
+  it('TC-05: an admin takes it to Resolved step by step, adding one history entry each time', async () => {
     await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
-    await assertSucceeds(updateDoc(doc(db(env, 'admin'), 'incidents/i1'), {
-      status: 'resolved', assignedTo: 'water_warriors', statusUpdatedAt: serverTimestamp(),
-      history: arrayUnion({ status: 'resolved', byUid: admin, at: Timestamp.now(), assignedTo: 'water_warriors' }),
-    }));
+    await assertSucceeds(advance('assigned'));
+    await assertSucceeds(advance('in_progress'));
+    await assertSucceeds(advance('resolved'));
+  });
+
+  it('a status cannot be skipped, repeated or reopened', async () => {
+    await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
+    await assertFails(advance('in_progress'));
+    await assertFails(advance('resolved'));
+    await advance('assigned');
+    await assertFails(advance('assigned'));
+    await assertFails(advance('resolved'));
+    await advance('in_progress');
+    await assertFails(advance('assigned'));
+    await advance('resolved');
+    await assertFails(advance('in_progress'));
+  });
+
+  it('assigning needs a known team, which then stays the same', async () => {
+    await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
+    await assertFails(advance('assigned', null));
+    await assertFails(advance('assigned', 'someone_else'));
+    await advance('assigned', 'jpphb');
+    await assertFails(advance('in_progress', 'water_warriors'));
+    await assertSucceeds(advance('in_progress', 'jpphb'));
+  });
+
+  it('stewards cannot manage incidents or read other people\'s reports', async () => {
+    await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
+    await assertFails(advance('assigned', 'jpphb', 'steward'));
+    await assertFails(getDoc(doc(db(env, 'steward'), 'incidents/i1')));
+  });
+
+  it('FR3.3: a member lists their own incidents but not everyone\'s; an admin lists all', async () => {
+    await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
+    const mine = (who, uid) => getDocs(query(collection(db(env, who), 'incidents'), where('reporterUid', '==', uid)));
+    await assertSucceeds(mine('member', alice));
+    await assertFails(mine('otherMember', alice));
+    await assertFails(getDocs(collection(db(env, 'member'), 'incidents')));
+    await assertSucceeds(getDocs(collection(db(env, 'admin'), 'incidents')));
   });
 
   it('a status change without a matching history entry is refused', async () => {
     await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
     const store = db(env, 'admin');
-    await assertFails(updateDoc(doc(store, 'incidents/i1'), { status: 'resolved', statusUpdatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(store, 'incidents/i1'), {
-      status: 'resolved', statusUpdatedAt: serverTimestamp(),
-      history: arrayUnion({ status: 'assigned', byUid: admin, at: Timestamp.now(), assignedTo: null }),
+      status: 'assigned', assignedTo: 'jpphb', statusUpdatedAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(store, 'incidents/i1'), {
+      status: 'assigned', assignedTo: 'jpphb', statusUpdatedAt: serverTimestamp(),
+      history: arrayUnion({ status: 'resolved', byUid: admin, at: Timestamp.now(), assignedTo: 'jpphb' }),
     }));
   });
 
   it('history cannot be rewritten', async () => {
     await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
     await assertFails(updateDoc(doc(db(env, 'admin'), 'incidents/i1'), {
-      status: 'resolved', assignedTo: null, statusUpdatedAt: serverTimestamp(),
-      history: [{ status: 'resolved', byUid: admin, at: Timestamp.now(), assignedTo: null }],
+      status: 'assigned', assignedTo: 'jpphb', statusUpdatedAt: serverTimestamp(),
+      history: [{ status: 'assigned', byUid: admin, at: Timestamp.now(), assignedTo: 'jpphb' }],
     }));
   });
 
   it('members cannot change the status', async () => {
     await setDoc(doc(db(env, 'member'), 'incidents/i1'), incident(alice));
     await assertFails(updateDoc(doc(db(env, 'member'), 'incidents/i1'), {
-      status: 'resolved', statusUpdatedAt: serverTimestamp(),
-      history: arrayUnion({ status: 'resolved', byUid: alice, at: Timestamp.now(), assignedTo: null }),
+      status: 'assigned', assignedTo: 'jpphb', statusUpdatedAt: serverTimestamp(),
+      history: arrayUnion({ status: 'assigned', byUid: alice, at: Timestamp.now(), assignedTo: 'jpphb' }),
     }));
   });
 });
@@ -355,6 +470,27 @@ describe('events (FR5)', () => {
   it('members cannot create events; admins can', async () => {
     await assertFails(setDoc(doc(db(env, 'member'), 'events/e1'), event()));
     await assertSucceeds(setDoc(doc(db(env, 'admin'), 'events/e1'), event()));
+  });
+
+  it('FR5.1: refuses an event that breaks the form\'s rules', async () => {
+    const bad = {
+      'no title': event({ title: '' }),
+      'long title': event({ title: 'x'.repeat(201) }),
+      'unknown type': event({ type: 'party' }),
+      'unknown site': event({ siteId: 'nowhere' }),
+      'no places': event({ capacity: 0 }),
+      'part places': event({ capacity: 2.5 }),
+      'ends before it starts': event({ end: fromNow(DAY_MS) }),
+      'already has people': event({ registeredCount: 1 }),
+      'already has results': event({ outcome: { participants: 1, hours: 1 } }),
+    };
+    for (const [why, data] of Object.entries(bad)) {
+      await assertFails(setDoc(doc(db(env, 'admin'), `events/${why.replace(/\W/g, '-')}`), data), why);
+    }
+    for (const type of ['cleanup', 'monitoring', 'talk']) {
+      await assertSucceeds(setDoc(doc(db(env, 'admin'), `events/${type}`), event({ type })));
+    }
+    await assertFails(setDoc(doc(db(env, 'steward'), 'events/s1'), event()));
   });
 
   it('FR5.2: register and raise the count together', async () => {

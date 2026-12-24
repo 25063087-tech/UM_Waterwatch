@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import my.edu.um.waterwatch.core.model.UserRole
 import javax.inject.Inject
 
@@ -18,15 +17,10 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class RoleViewModel @Inject constructor(
-    private val provider: RoleProvider,
+    provider: RoleProvider,
 ) : ViewModel() {
     val role: StateFlow<UserRole?> = provider.role
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
-
-    init {
-        // Pick up a role that an admin changed while the app was open.
-        viewModelScope.launch { provider.refresh() }
-    }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

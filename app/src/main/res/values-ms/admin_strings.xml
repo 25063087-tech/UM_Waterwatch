@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR6.1 site management and FR6.2 observation flags. Malay text to be checked by a native speaker. -->
+    <string name="admin_saved">Disimpan.</string>
+    <string name="admin_saving">Menyimpan…</string>
+    <string name="admin_error_changed">Orang lain telah mengubahnya dahulu. Kembali dan semak, kemudian cuba lagi.</string>
+    <string name="admin_error_denied">Pelayan menolak perubahan ini. Hanya pentadbir boleh membuatnya.</string>
+    <string name="admin_error_offline">Tiada sambungan internet. Tiada apa-apa diubah.</string>
+    <string name="admin_error_failed">Ada masalah. Tiada apa-apa diubah.</string>
+    <string name="sites_manage_title">Urus tapak</string>
+    <string name="sites_manage_body">Sunting nama, kedudukan dan penerangan tapak, atau sembunyikan tapak.</string>
+    <string name="sites_edit_title">Sunting tapak</string>
+    <string name="sites_saved">%1$s telah disimpan.</string>
+    <string name="sites_hidden">Disembunyikan daripada aplikasi</string>
+    <string name="sites_name">Nama tapak</string>
+    <string name="sites_name_error">Masukkan nama (%1$d/%2$d).</string>
+    <string name="sites_water_body">Jasad air: %1$s</string>
+    <string name="sites_latitude">Latitud</string>
+    <string name="sites_longitude">Longitud</string>
+    <string name="sites_degrees_error">Masukkan darjah dari -%1$d hingga %1$d, contohnya 3.1209.</string>
+    <string name="sites_description">Tentang ekosistem ini</string>
+    <string name="sites_active">Paparkan tapak ini</string>
+    <string name="sites_active_hint">Tapak tersembunyi mengekalkan rekodnya tetapi tidak boleh dibuka atau dipilih.</string>
+    <string name="sites_save">Simpan tapak</string>
+    <string name="flag_recent_title">Pemerhatian terkini</string>
+    <string name="flag_no_observations">Tiada pemerhatian dalam lapan minggu yang lalu.</string>
+    <string name="flag_action">Laporkan masalah</string>
+    <string name="flag_already">Anda telah melaporkan pemerhatian ini.</string>
+    <string name="flag_explainer">Apakah masalah dengan pemerhatian ini? Pentadbir akan menyemaknya. Pemerhatian tidak diubah sehingga itu.</string>
+    <string name="flag_reason_incorrect">Jawapan kelihatan salah</string>
+    <string name="flag_reason_place">Dibuat di tempat yang salah</string>
+    <string name="flag_reason_inappropriate">Kandungan tidak sesuai</string>
+    <string name="flag_reason_other">Sebab lain</string>
+    <string name="flag_note">Butiran (pilihan)</string>
+    <string name="flag_note_needed">Butiran (wajib)</string>
+    <string name="flag_send">Hantar laporan</string>
+    <string name="flag_sending">Menghantar…</string>
+    <string name="flag_sent">Terima kasih. Pentadbir akan menyemak laporan anda.</string>
+    <string name="flag_queued">Laporan anda disimpan pada telefon ini dan akan dihantar apabila anda dalam talian.</string>
+    <string name="flag_failed">Laporan tidak dapat dihantar. Cuba lagi.</string>
+    <string name="flags_title">Pemerhatian yang dilaporkan</string>
+    <string name="flags_entry_body">Semak pemerhatian yang dilaporkan sebagai salah atau tidak sesuai.</string>
+    <string name="flags_open">Untuk disemak</string>
+    <string name="flags_reviewed">Telah disemak</string>
+    <string name="flags_none_open">Tiada apa-apa untuk disemak.</string>
+    <string name="flags_none_reviewed">Belum ada laporan yang disemak.</string>
+    <string name="flags_load_failed">Laporan tidak dapat dimuatkan.</string>
+    <string name="flags_status_open">Menunggu semakan</string>
+    <string name="flags_status_upheld">Dikecualikan daripada keputusan tapak</string>
+    <string name="flags_status_dismissed">Dikekalkan</string>
+    <string name="flags_observation_missing">Pemerhatian ini tidak lagi wujud.</string>
+    <string name="flags_observer_note">Nota pemerhati: %1$s</string>
+    <string name="flags_by_observer">Dilaporkan oleh orang yang membuat pemerhatian</string>
+    <string name="flags_uphold">Kecualikan pemerhatian ini</string>
+    <string name="flags_dismiss">Kekalkan pemerhatian ini</string>
+    <string name="flags_uphold_effect">Ia tidak lagi dikira dalam keadaan tapak, trend atau foto. Rekod tidak dipadam, dan anda boleh membatalkannya kemudian.</string>
+    <string name="flags_dismiss_effect">Ia akan dikira dalam keadaan tapak, trend dan foto seperti biasa.</string>
+    <string name="flags_decision_note">Nota untuk rekod (pilihan)</string>
+    <plurals name="sites_moved">
+        <item quantity="other">Ini mengalihkan tapak sejauh %1$d meter. Pemerhatian lama mengekalkan jarak yang direkodkan.</item>
+    </plurals>
+    <plurals name="flags_count">
+        <item quantity="other">%1$d laporan</item>
+    </plurals>
+</resources>

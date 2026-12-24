@@ -1,5 +1,6 @@
 package my.edu.um.waterwatch.profile
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,12 +49,15 @@ import my.edu.um.waterwatch.profile.ui.ThemeSettingsSection
 import my.edu.um.waterwatch.profile.ui.WildlifeHistoryCard
 import java.time.Instant
 
+/** Ways into the admin screens: roles (FR1.3), sites (FR6.1) and flagged observations (FR6.2). */
+class AdminActions(val onManageRoles: () -> Unit, val onManageSites: () -> Unit, val onReviewFlags: () -> Unit)
+
 /**
  * The Me tab: profile, activity summary and history, and the theme setting.
  *
  * @param signedIn True when activity comes from Firestore; otherwise it is on-device
  *   demo data and a notice says so.
- * @param onManageRoles Opens role management (FR1.3). Pass it only for an admin; null hides the entry.
+ * @param admin Opens the admin tools. Pass it only for an admin; null hides them.
  */
 @Composable
 fun PersonalActivityScreen(
@@ -61,7 +65,7 @@ fun PersonalActivityScreen(
     signedIn: Boolean = false,
     onRequestSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {},
-    onManageRoles: (() -> Unit)? = null,
+    admin: AdminActions? = null,
     viewModel: PersonalActivityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +73,7 @@ fun PersonalActivityScreen(
         state = state,
         onRetry = viewModel::retry,
         showLocalNotice = !signedIn,
-        onManageRoles = onManageRoles,
+        admin = admin,
         profile = { ProfileSection(onRequestSignIn = onRequestSignIn, onSignOut = onSignOut) },
         modifier = modifier,
     )
@@ -80,7 +84,7 @@ private fun PersonalActivityContent(
     state: PersonalActivityUiState,
     onRetry: () -> Unit,
     showLocalNotice: Boolean,
-    onManageRoles: (() -> Unit)?,
+    admin: AdminActions?,
     profile: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -92,7 +96,7 @@ private fun PersonalActivityContent(
         item(key = "header") { Header() }
         // Shown in every state: the profile does not depend on activity data.
         item(key = "profile") { profile() }
-        onManageRoles?.let { open -> item(key = "manage-roles") { ManageRolesEntry(open) } }
+        admin?.let { actions -> item(key = "admin") { AdminEntries(actions) } }
         when (state) {
             PersonalActivityUiState.Loading -> item(key = "loading") { LoadingState() }
             PersonalActivityUiState.Error -> item(key = "error") { ErrorState(onRetry) }
@@ -157,17 +161,25 @@ private fun Header() {
     }
 }
 
-/** Admins only: the way into the role management screen (FR1.3). */
 @Composable
-private fun ManageRolesEntry(onClick: () -> Unit) {
+private fun AdminEntries(admin: AdminActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AdminEntry(R.string.roles_manage_entry_title, R.string.roles_manage_entry_body, admin.onManageRoles)
+        AdminEntry(R.string.sites_manage_title, R.string.sites_manage_body, admin.onManageSites)
+        AdminEntry(R.string.flags_title, R.string.flags_entry_body, admin.onReviewFlags)
+    }
+}
+
+@Composable
+private fun AdminEntry(@StringRes title: Int, @StringRes body: Int, onClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(R.string.roles_manage_entry_body),
+            stringResource(body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.roles_manage_entry_title))
+            Text(stringResource(title))
         }
     }
 }
@@ -241,7 +253,7 @@ private fun PersonalActivityPreview() {
             ),
             onRetry = {},
             showLocalNotice = true,
-            onManageRoles = null,
+            admin = null,
             profile = {},
         )
     }

@@ -4,8 +4,10 @@ rules_version = '2';
 // DRAFT by Track 6 for Track 2 to review; Track 2 owns the rules.
 // Tests: tools/rules-test (npm test runs them against the emulator).
 //
-// Roles come from the `role` custom claim set by the setRole function. A user with
-// no claim is a member. The Admin SDK (seed script, Cloud Functions) skips these rules.
+// Roles come from `users/{uid}.role`, which only an admin can change, and never their
+// own (FR1.3). No Cloud Function is involved, so this works on the free Spark plan. The
+// first admin is set by the project owner in the Firebase console (see README.md).
+// A user without a profile is a member. The Admin SDK (seed script) skips these rules.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,8 +34,10 @@ service cloud.firestore {
       return hasUmEmail() && request.auth.token.get('email_verified', false) == true;
     }
 
+    // Reads the caller's profile. Without one get() fails, which refuses the request.
+    // Call it after cheaper checks: each request that reaches it costs one read.
     function role() {
-      return request.auth.token.get('role', 'member');
+      return get(/databases/$(database)/documents/users/$(myUid())).data.get('role', 'member');
     }
 
     function isSteward() {
@@ -119,16 +123,21 @@ service cloud.firestore {
         && isOptionalString(incoming().fcmToken, 4096)
         && isNewRecord();
 
-      // Edited on the Me tab once verified. Only the setRole function (Admin SDK)
-      // changes role; nobody changes email, createdAt or demo. Profiles made before
-      // age and bio existed may lack them, hence get().
-      allow update: if isMember() && myUid() == userId
+      // Edited on the Me tab once verified. Nobody changes email, createdAt or demo.
+      // Profiles made before age and bio existed may lack them, hence get().
+      allow update: if (isMember() && myUid() == userId
         && changedKeys().hasOnly(['name', 'age', 'bio', 'language', 'fcmToken'])
         && incoming().name is string && incoming().name.size() <= 100
         && isOptionalAge(incoming().get('age', null))
         && isOptionalString(incoming().get('bio', null), 500)
         && incoming().language in ['en', 'ms']
-        && isOptionalString(incoming().fcmToken, 4096);
+        && isOptionalString(incoming().fcmToken, 4096))
+        // FR1.3: an admin changes someone else's role and nothing else. Admins cannot
+        // change their own, so nobody promotes themselves and one admin always remains.
+        || (myUid() != userId
+          && changedKeys().hasOnly(['role'])
+          && incoming().role in ['member', 'steward', 'admin']
+          && isAdmin());
 
       allow delete: if false;
     }
@@ -163,7 +172,8 @@ service cloud.firestore {
     match /sites/{siteId} {
       allow read: if isMember();
 
-      // FR6.1. The condition fields belong to the condition function.
+      // FR6.1. The app works the condition out from observations (FR4.1), so no client
+      // may write the condition fields. Only the seed script does.
       allow create: if isAdmin()
         && incoming().keys().hasOnly(siteEditableFields())
         && incoming().keys().hasAll(['name', 'waterBodyId', 'lat', 'lng'])
@@ -257,7 +267,7 @@ service cloud.firestore {
         && entry.keys().hasOnly(['status', 'byUid', 'at', 'assignedTo'])
         && entry.status in incidentStatuses()
         && entry.byUid == myUid()
-        && entry.at is timestamp
+        && isDeviceTime(entry.at)
         && isValidAssignee(entry.assignedTo);
     }
 
@@ -281,13 +291,26 @@ service cloud.firestore {
         && isNewRecord();
     }
 
-    // TC-05: the admin changes status, appending exactly one history entry.
+    // New -> Assigned -> In progress -> Resolved, one step at a time.
+    function isNextStatus(before, after) {
+      return (before == 'new' && after == 'assigned')
+        || (before == 'assigned' && after == 'in_progress')
+        || (before == 'in_progress' && after == 'resolved');
+    }
+
+    // The team is chosen when the incident is assigned and stays the same after that.
+    function isValidAssignment(before, after) {
+      return after.assignedTo in ['water_warriors', 'jpphb']
+        && (before.status == 'new' || after.assignedTo == before.assignedTo);
+    }
+
+    // TC-05: the admin moves the status on, appending exactly one history entry.
     function isValidStatusChange() {
       let d = incoming();
       let before = resource.data.history;
       return changedKeys().hasOnly(['status', 'assignedTo', 'history', 'statusUpdatedAt'])
-        && d.status in incidentStatuses()
-        && isValidAssignee(d.assignedTo)
+        && isNextStatus(resource.data.status, d.status)
+        && isValidAssignment(resource.data, d)
         && d.statusUpdatedAt == request.time
         && d.history is list
         && d.history.size() == before.size() + 1
@@ -299,7 +322,7 @@ service cloud.firestore {
 
     match /incidents/{incidentId} {
       // Schema decision 5: members see only their own reports.
-      allow read: if isAdmin() || (isMember() && resource.data.reporterUid == myUid());
+      allow read: if (isMember() && resource.data.reporterUid == myUid()) || isAdmin();
       allow create: if isMember() && isValidNewIncident();
       allow update: if isOwnerAddingPhoto('reporterUid')
         || (isAdmin() && isValidStatusChange());
@@ -382,7 +405,9 @@ service cloud.firestore {
     match /events/{eventId} {
       allow read: if isMember();
 
+      // FR5.1: a new event has nobody registered and no outcome yet.
       allow create: if isAdmin() && isValidEvent()
+        && incoming().get('outcome', null) == null
         && incoming().get('registeredCount', 0) == 0;
 
       // Admins edit the event and record its outcome (FR5.3, TC-09), but leave the count alone.
@@ -398,7 +423,7 @@ service cloud.firestore {
       }
 
       match /registrations/{userId} {
-        allow read: if isAdmin() || (isMember() && userId == myUid());
+        allow read: if (isMember() && userId == myUid()) || isAdmin();
 
         allow create: if isMember() && userId == myUid()
           && hasExactly(['eventId', 'uid', 'registeredAt', 'checkedInAt', 'checkInCode', 'demo'])
@@ -433,7 +458,7 @@ service cloud.firestore {
 
     // The Me tab's "clean-ups joined": collection group query where uid == me.
     match /{path=**}/registrations/{userId} {
-      allow read: if isAdmin() || (isMember() && resource.data.uid == myUid());
+      allow read: if (isMember() && resource.data.uid == myUid()) || isAdmin();
     }
   }
 }

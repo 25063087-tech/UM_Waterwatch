@@ -9,14 +9,12 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeoutOrNull
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.core.firebase.decodeEach
 import my.edu.um.waterwatch.core.firebase.schemaData
@@ -45,16 +43,6 @@ object EventModule {
             ?: DemoEventRepository(clock)
 }
 
-// A stale token must not block cached events offline. Admin writes still require a fresh claim.
-internal suspend fun eventAdminForDisplay(readRole: suspend () -> String?): Boolean =
-    try {
-        withTimeoutOrNull(3_000L) { readRole() } == UserRole.ADMIN.wire
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        false
-    }
-
 private class FirestoreEventRepository(
     private val session: FirebaseSession,
     private val db: FirebaseFirestore,
@@ -77,17 +65,18 @@ private class FirestoreEventRepository(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observe(): Flow<EventsData> =
-        checkNotNull(session.observeUser()).flatMapLatest { user ->
-            val uid = user?.takeIf(session::canWrite)?.uid ?: return@flatMapLatest flowOf(EventsData())
-            val admin = eventAdminForDisplay { session.readingRole(uid) }
+        session.observeWriterUid().flatMapLatest { uid ->
+            if (uid == null) return@flatMapLatest flowOf(EventsData())
             val mine = db.collectionGroup(FirestoreCollections.REGISTRATIONS)
                 .whereEqualTo(RegistrationFields.UID, uid)
-            combine(events.orderBy(EventFields.START).snapshotFlow(), mine.snapshotFlow()) { all, own ->
+            combine(
+                events.orderBy(EventFields.START).snapshotFlow(), mine.snapshotFlow(), session.observeRole(uid),
+            ) { all, own, role ->
                 EventsData(
                     events = all.decodeEach(EventCodec),
                     registrations = own.decodeEach(RegistrationCodec)
                         .associate { it.eventId to it.copy(checkInCode = null) },
-                    isAdmin = admin,
+                    isAdmin = role == UserRole.ADMIN.wire,
                     signedIn = true,
                     uid = uid,
                 )

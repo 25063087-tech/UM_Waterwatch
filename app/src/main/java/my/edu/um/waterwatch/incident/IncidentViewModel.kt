@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.firebase.FirebaseSession
 import my.edu.um.waterwatch.core.location.LocationProvider
@@ -53,35 +52,38 @@ internal class IncidentViewModel @Inject constructor(
                 mutable.update { old ->
                     if (old.uid == uid) old.copy(loadFailed = false) else IncidentState(uid)
                 }
-                val admin = try {
-                    if (uid == null) session.auth == null
-                    else isIncidentAdmin(withTimeoutOrNull(3_000L) { session.readingRole(uid) })
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    false
+                if (uid == null) {
+                    showFeed(null, admin = session.auth == null)
+                } else {
+                    // A new role changes which reports the rules allow, so the query starts again.
+                    session.observeRole(uid).collectLatest { role -> showFeed(uid, isIncidentAdmin(role)) }
                 }
-                if (session.writerUid != uid) return@collectLatest
-                mutable.update { it.copy(admin = admin, feed = if (it.admin == admin) it.feed else null) }
-                repository.reports(uid, admin)
-                    .catch { mutable.update { it.copy(feed = null, admin = false, loadFailed = true) } }
-                    .collect { feed ->
-                        mutable.update { state ->
-                            val waiting = state.waitingFor
-                            if (waiting == null || feed.cached || waiting in feed.pending) {
-                                state.copy(feed = feed)
-                            } else {
-                                val result = if (feed.reports.any { it.id == waiting }) {
-                                    R.string.incident_confirmed
-                                } else {
-                                    R.string.incident_rejected
-                                }
-                                state.copy(feed = feed, waitingFor = null, message = result)
-                            }
-                        }
-                    }
             }
         }
+    }
+
+    private suspend fun showFeed(uid: String?, admin: Boolean) {
+        if (session.writerUid != uid) return
+        mutable.update {
+            it.copy(admin = admin, feed = if (it.admin == admin) it.feed else null, loadFailed = false)
+        }
+        repository.reports(uid, admin)
+            .catch { mutable.update { it.copy(feed = null, admin = false, loadFailed = true) } }
+            .collect { feed ->
+                mutable.update { state ->
+                    val waiting = state.waitingFor
+                    if (waiting == null || feed.cached || waiting in feed.pending) {
+                        state.copy(feed = feed)
+                    } else {
+                        val result = if (feed.reports.any { it.id == waiting }) {
+                            R.string.incident_confirmed
+                        } else {
+                            R.string.incident_rejected
+                        }
+                        state.copy(feed = feed, waitingFor = null, message = result)
+                    }
+                }
+            }
     }
 
     fun showReports(show: Boolean) {

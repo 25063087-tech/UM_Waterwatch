@@ -5,8 +5,8 @@ import java.time.Instant
 /**
  * A registered person. Stored at `users/{uid}`.
  *
- * [role] mirrors the custom claim that Track 2's setRole function sets. Security
- * rules trust the claim, not this field. [email] is never included in exports (FR6.3).
+ * [role] decides what the user may do. The security rules read it, and let only another
+ * admin change it (FR1.3). [email] is never included in exports (FR6.3).
  *
  * [age] and [bio] are shown and edited on the Me tab. Both are optional in storage
  * (profiles created before they existed, and the seed data, have neither); the

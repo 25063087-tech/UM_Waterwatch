@@ -35,7 +35,7 @@ import my.edu.um.waterwatch.core.model.UserRole
 import my.edu.um.waterwatch.core.ui.components.PrimaryActionButton
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
 
-/** FR1.3: an admin gives a user the steward role, or returns them to member. */
+/** FR1.3: an admin makes a user a steward or an admin, or returns them to member. */
 @Composable
 fun RoleManagementScreen(
     onBack: () -> Unit,
@@ -112,6 +112,9 @@ private fun RoleManagementContent(
                 )
             }
         }
+        if (state.newRole == UserRole.ADMIN) {
+            Text(stringResource(R.string.roles_admin_notice), style = MaterialTheme.typography.bodyMedium)
+        }
         when (val result = state.result) {
             is RoleManagementResult.Changed -> AuthMessage(
                 stringResource(R.string.roles_success, result.email, stringResource(result.role.labelRes())),
@@ -154,6 +157,7 @@ private fun UserRole.labelRes(): Int = when (this) {
 private fun RoleChangeError.errorRes(): Int = when (this) {
     RoleChangeError.NotFound -> R.string.roles_error_not_found
     RoleChangeError.PermissionDenied -> R.string.roles_error_denied
+    RoleChangeError.OwnRole -> R.string.roles_error_own
     RoleChangeError.Network -> R.string.roles_error_network
     RoleChangeError.NotAvailable -> R.string.roles_error_not_available
     RoleChangeError.Unknown -> R.string.roles_error_unknown

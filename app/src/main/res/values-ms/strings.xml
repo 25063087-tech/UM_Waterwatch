@@ -13,7 +13,6 @@
     <string name="map_close_marker">Tutup butiran penanda</string>
     <string name="observation_title">Catat Pemerhatian</string>
     <string name="events_title">Acara</string>
-    <string name="events_message">Acara alam sekitar akan disenaraikan di sini.</string>
     <string name="profile_title">Aktiviti saya</string>
     <string name="profile_subtitle">Sumbangan anda dalam memantau air di sekitar UM.</string>
     <string name="profile_not_signed_in">Belum log masuk</string>
@@ -183,7 +182,6 @@
     <string name="site_concern">Membimbangkan</string>
     <string name="site_no_data">Tiada data</string>
     <string name="site_condition_count">Pemerhatian dalam penilaian 14 hari: %1$d</string>
-    <string name="site_condition_pending">Penilaian keadaan belum tersedia.</string>
     <string name="site_reason_pollution">Laporan terkini menunjukkan tanda pencemaran.</string>
     <string name="site_reason_litter">Sekurang-kurangnya tiga laporan terkini mencatat banyak sampah.</string>
     <string name="site_reason_watch">Beberapa pemerhatian terkini mencatat tanda amaran.</string>
@@ -261,7 +259,9 @@
     <string name="auth_rule_met">selesai</string>
     <string name="auth_rule_not_met">belum</string>
     <string name="auth_name_empty">Masukkan nama penuh anda.</string>
-    <string name="auth_name_too_long">Gunakan paling banyak %1$d aksara.</string>
+    <plurals name="auth_name_too_long">
+        <item quantity="other">Gunakan paling banyak %1$d aksara.</item>
+    </plurals>
     <string name="auth_age_empty">Masukkan umur anda.</string>
     <string name="auth_age_not_number">Masukkan umur anda sebagai nombor.</string>
     <string name="auth_age_range">Umur mestilah antara %1$d dan %2$d.</string>
@@ -305,7 +305,9 @@
     <string name="profile_edit">Edit profil</string>
     <string name="profile_edit_title">Edit profil</string>
     <string name="profile_bio_counter">%1$d/%2$d</string>
-    <string name="profile_bio_too_long">Gunakan paling banyak %1$d aksara.</string>
+    <plurals name="profile_bio_too_long">
+        <item quantity="other">Gunakan paling banyak %1$d aksara.</item>
+    </plurals>
     <string name="profile_bio_remove">Buang bio</string>
     <string name="profile_save">Simpan</string>
     <string name="profile_saving">Menyimpan…</string>

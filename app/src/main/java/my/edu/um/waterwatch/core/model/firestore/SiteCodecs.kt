@@ -35,7 +35,7 @@ object WaterBodyCodec : DocumentDecoder<WaterBody> {
 object SiteCodec : DocumentDecoder<Site> {
     /**
      * The fields an admin edits (FR6.1). Write them with SetOptions.merge() so the
-     * condition fields owned by the condition function are kept.
+     * stored condition fields, which the rules protect, are kept.
      */
     fun encodeEditableFields(site: Site): Map<String, Any?> =
         with(SiteFields) {

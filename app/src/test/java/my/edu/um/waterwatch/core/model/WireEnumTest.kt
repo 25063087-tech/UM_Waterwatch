@@ -16,6 +16,8 @@ class WireEnumTest {
         "WaterClarity" to WaterClarity.entries,
         "WaterSmell" to WaterSmell.entries,
         "LitterLevel" to LitterLevel.entries,
+        "FlagReason" to FlagReason.entries,
+        "FlagStatus" to FlagStatus.entries,
         "Species" to Species.entries,
         "IncidentType" to IncidentType.entries,
         "IncidentStatus" to IncidentStatus.entries,
@@ -79,6 +81,13 @@ class WireEnumTest {
             ),
             IncidentType.entries.map { it.wire },
         )
+    }
+
+    /** The proposed security rules list the same values (docs/fr6-firebase-changes.md). */
+    @Test
+    fun observationFlagValues_areStoredExactly() {
+        assertEquals(listOf("incorrect", "wrong_place", "inappropriate", "other"), FlagReason.entries.map { it.wire })
+        assertEquals(listOf("open", "upheld", "dismissed"), FlagStatus.entries.map { it.wire })
     }
 
     @Test

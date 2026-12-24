@@ -12,8 +12,8 @@ import my.edu.um.waterwatch.core.model.UmEmail
 import my.edu.um.waterwatch.core.model.UserRole
 import javax.inject.Inject
 
-/** The roles an admin can give. Admin itself is not handed out from the app. */
-val ASSIGNABLE_ROLES: List<UserRole> = listOf(UserRole.STEWARD, UserRole.MEMBER)
+/** The roles an admin can give (FR1.3). */
+val ASSIGNABLE_ROLES: List<UserRole> = listOf(UserRole.STEWARD, UserRole.ADMIN, UserRole.MEMBER)
 
 sealed interface RoleManagementResult {
     data class Changed(val email: String, val role: UserRole) : RoleManagementResult
@@ -29,9 +29,9 @@ data class RoleManagementUiState(
 )
 
 /**
- * The admin's "Promote to steward" screen (FR1.3). The email gets the same UM-domain
+ * The admin's "Manage roles" screen (FR1.3). The email gets the same UM-domain
  * check as login before it is sent; whether the caller really is an admin is decided
- * by the server, not here.
+ * by the security rules, not here.
  */
 @HiltViewModel
 class RoleManagementViewModel @Inject constructor(

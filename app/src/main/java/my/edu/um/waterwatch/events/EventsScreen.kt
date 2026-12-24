@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import my.edu.um.waterwatch.R
+import my.edu.um.waterwatch.core.model.CAMPUS_ZONE
 import my.edu.um.waterwatch.core.model.Event
 import my.edu.um.waterwatch.core.model.EventOutcome
 import my.edu.um.waterwatch.core.model.EventType
@@ -36,11 +38,9 @@ import my.edu.um.waterwatch.core.ui.components.ChoiceChip
 import my.edu.um.waterwatch.core.ui.components.PrimaryActionButton
 import java.text.NumberFormat
 import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-internal val eventZone: ZoneId = ZoneId.of("Asia/Kuala_Lumpur")
 
 internal fun EventType.label() = when (this) {
     EventType.CLEANUP -> R.string.event_cleanup
@@ -208,9 +208,9 @@ private fun EventCard(
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale).withZone(eventZone)
-    val end = if (event.start.atZone(eventZone).toLocalDate() == event.end.atZone(eventZone).toLocalDate()) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(eventZone)
+        .withLocale(locale).withZone(CAMPUS_ZONE)
+    val end = if (event.start.atZone(CAMPUS_ZONE).toLocalDate() == event.end.atZone(CAMPUS_ZONE).toLocalDate()) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(CAMPUS_ZONE)
     } else date
     var confirming by remember { mutableStateOf(false) }
     OutlinedCard(Modifier.fillMaxWidth()) {
@@ -221,7 +221,7 @@ private fun EventCard(
             Text(site, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.event_when, date.format(event.start), end.format(event.end)))
             if (event.description.isNotBlank()) Text(event.description)
-            Text(stringResource(R.string.event_capacity_used, event.registeredCount, event.capacity))
+            Text(pluralStringResource(R.plurals.event_capacity_used, event.capacity, event.registeredCount, event.capacity))
             when {
                 checkedIn -> Text(stringResource(R.string.event_checked_in), color = MaterialTheme.colorScheme.primary)
                 registration != null -> {
@@ -311,7 +311,7 @@ private fun Context.addToCalendar(event: Event, site: String) {
     val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.start.toEpochMilli())
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end.toEpochMilli())
-        .putExtra(CalendarContract.Events.EVENT_TIMEZONE, eventZone.id)
+        .putExtra(CalendarContract.Events.EVENT_TIMEZONE, CAMPUS_ZONE.id)
         .putExtra(CalendarContract.Events.TITLE, event.title)
         .putExtra(CalendarContract.Events.DESCRIPTION, event.description)
         .putExtra(CalendarContract.Events.EVENT_LOCATION, site)

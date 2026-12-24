@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.os.ConfigurationCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
@@ -49,20 +48,20 @@ import my.edu.um.waterwatch.R
 import my.edu.um.waterwatch.core.model.ConditionReason
 import my.edu.um.waterwatch.core.model.Coordinates
 import my.edu.um.waterwatch.core.model.Site
+import my.edu.um.waterwatch.core.model.CAMPUS_ZONE
 import my.edu.um.waterwatch.core.model.SiteCondition
 import my.edu.um.waterwatch.core.model.StewardReading
 import my.edu.um.waterwatch.core.ui.components.ConditionBadge
 import my.edu.um.waterwatch.core.ui.components.PrimaryActionButton
 import my.edu.um.waterwatch.core.ui.theme.WaterWatchTheme
+import my.edu.um.waterwatch.flags.ui.RecentObservations
 import my.edu.um.waterwatch.sites.readings.ReadingField
 import my.edu.um.waterwatch.sites.readings.StewardReadingForm
 import my.edu.um.waterwatch.sites.readings.label
 import java.text.NumberFormat
 import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +76,8 @@ internal fun SitePageScreen(onBack: () -> Unit, viewModel: SitePageViewModel = h
     LaunchedEffect(isSaved, canEdit) {
         if (isSaved || !canEdit) editing = false
     }
+    // Coming back from another tab: an admin may have edited the site or left out an observation there.
+    LaunchedEffect(Unit) { viewModel.refreshShownPage() }
     BackHandler(enabled = editing || !leavingAllowed) {
         if (leavingAllowed) editing = false
     }
@@ -132,11 +133,7 @@ private fun SiteDetailsContent(data: SitePageData, status: ReadingStatus, onAddR
                     SiteHeading(stringResource(R.string.site_condition))
                     ConditionBadge(site.condition)
                     site.conditionReason?.let { Text(stringResource(it.label())) }
-                    if (site.conditionReason != null || site.conditionUpdatedAt != null) {
-                        Text(stringResource(R.string.site_condition_count, site.conditionObservationCount))
-                    } else {
-                        Text(stringResource(R.string.site_condition_pending))
-                    }
+                    Text(stringResource(R.string.site_condition_count, site.conditionObservationCount))
                 }
             }
         }
@@ -162,6 +159,10 @@ private fun SiteDetailsContent(data: SitePageData, status: ReadingStatus, onAddR
                     }
                 }
             }
+        }
+        data.observations?.let { observations ->
+            item { SiteHeading(stringResource(R.string.flag_recent_title)) }
+            item { RecentObservations(site.name, observations) }
         }
         item { SiteHeading(stringResource(R.string.site_ecosystem)) }
         item {
@@ -194,9 +195,9 @@ private fun SiteHeading(title: String) {
 
 @Composable
 private fun ReadingCard(reading: StewardReading) {
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale).withZone(ZoneId.of("Asia/Kuala_Lumpur"))
+        .withLocale(locale).withZone(CAMPUS_ZONE)
         .format(reading.createdAt ?: reading.deviceTime)
     val format = NumberFormat.getNumberInstance(locale)
     OutlinedCard(Modifier.fillMaxWidth()) {
