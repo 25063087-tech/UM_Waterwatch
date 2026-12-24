@@ -67,6 +67,12 @@ service cloud.firestore {
       return value == null || (value is string && value.size() <= maxLength);
     }
 
+    // Exact thumbnail format returned by tools/drive-photos/Code.gs.
+    function isPhotoLink(value) {
+      return value is string && value.size() <= 2048
+        && value.matches('https://drive[.]google[.]com/thumbnail[?]id=[A-Za-z0-9_-]+&sz=w1600');
+    }
+
     function isPosition(lat, lng) {
       return lat is number && lng is number
         && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
@@ -101,7 +107,7 @@ service cloud.firestore {
         && resource.data[ownerField] == myUid()
         && resource.data.photoUrl == null
         && changedKeys().hasOnly(['photoUrl'])
-        && incoming().photoUrl is string;
+        && isPhotoLink(incoming().photoUrl);
     }
 
     // ---------- users/{uid} ----------
@@ -200,7 +206,7 @@ service cloud.firestore {
         && d.smell in ['none', 'earthy', 'sewage', 'chemical']
         && d.litter in ['none', 'some', 'alot']
         && d.film is bool && d.algae is bool && d.deadFish is bool
-        && isOptionalString(d.photoUrl, 2048)
+        && (d.photoUrl == null || isPhotoLink(d.photoUrl))
         && isOptionalString(d.note, 1000)
         && isPosition(d.lat, d.lng)
         && d.distanceFromSiteM is number && d.distanceFromSiteM >= 0
@@ -291,7 +297,7 @@ service cloud.firestore {
         && siteExists(incoming().siteId)
         && incoming().species in ['bird', 'fish', 'turtle', 'frog', 'lizard', 'snake', 'insect', 'mammal', 'other']
         && incoming().count is int && incoming().count >= 1 && incoming().count <= 9999
-        && isOptionalString(incoming().photoUrl, 2048)
+        && (incoming().photoUrl == null || isPhotoLink(incoming().photoUrl))
         // Both or neither.
         && ((incoming().lat == null && incoming().lng == null)
           || isPosition(incoming().lat, incoming().lng))
@@ -331,7 +337,7 @@ service cloud.firestore {
           'blocked_trash_trap', 'dead_fish', 'animal_release', 'other']
         && isPosition(d.lat, d.lng)
         && (d.siteId == null || siteExists(d.siteId))
-        && isOptionalString(d.photoUrl, 2048)
+        && (d.photoUrl == null || isPhotoLink(d.photoUrl))
         && d.description is string && d.description.size() <= 2000
         && d.reporterUid == myUid()
         // TC-04: a new report always starts as New, unassigned.

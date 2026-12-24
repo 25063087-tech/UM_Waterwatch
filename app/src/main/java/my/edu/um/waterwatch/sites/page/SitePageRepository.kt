@@ -2,7 +2,6 @@ package my.edu.um.waterwatch.sites.page
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -20,6 +19,7 @@ import my.edu.um.waterwatch.core.model.firestore.SiteCodec
 import my.edu.um.waterwatch.core.model.firestore.StewardReadingCodec
 import my.edu.um.waterwatch.core.model.firestore.StewardReadingFields
 import my.edu.um.waterwatch.core.model.firestore.WaterBodyCodec
+import my.edu.um.waterwatch.core.photos.isDriveThumbnailLink
 import my.edu.um.waterwatch.observe.InMemoryObservationRepository
 import my.edu.um.waterwatch.observe.toStored
 import my.edu.um.waterwatch.sites.DemoSiteRepository
@@ -36,7 +36,6 @@ internal data class SitePageData(
     val weeks: List<WeekTrend>,
     val photos: List<String>,
     val readings: List<StewardReading>,
-    val canRecord: Boolean = false,
     /** The newest ones, for reporting a problem (FR6.2). Null in demo mode, which has no server to report to. */
     val observations: List<Observation>? = null,
 )
@@ -86,23 +85,14 @@ internal class SitePageRepository @Inject constructor(
             .whereEqualTo(StewardReadingFields.SITE_ID, siteId)
             .orderBy(StewardReadingFields.CREATED_AT, Query.Direction.DESCENDING)
             .limit(10).get().await().decodeEach(StewardReadingCodec)
-        val role = try {
-            if (site.demo) null else withTimeout(3_000L) { session.readingRole(uid) }
-        } catch (_: TimeoutCancellationException) {
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            null
-        }
         check(session.writerUid == uid) { "Firebase session changed" }
         return SitePageData(
             site = site.assessedFrom(recent, now),
             waterBody = waterBody,
             weeks = weeklyTrends(recent, now),
-            photos = recent.mapNotNull(Observation::photoUrl).filter { it.startsWith("https://") }.distinct().take(4),
+            photos = recent.mapNotNull { it.photoUrl?.takeIf(::isDriveThumbnailLink) }
+                .distinct().take(4),
             readings = readings,
-            canRecord = canRecordReadings(role),
             observations = recent.take(RECENT_OBSERVATIONS),
         )
     }

@@ -23,6 +23,10 @@ internal data class WeekTrend(
         TrendMetric.CLOUDY_WATER -> cloudyWater
         TrendMetric.ALGAE -> algae
     }
+
+    /** An empty week has no share to plot. A week of clean reports has a 0% share. */
+    fun fraction(metric: TrendMetric): Double? =
+        if (observations == 0) null else count(metric).toDouble() / observations
 }
 
 private const val TREND_WEEKS = 8
