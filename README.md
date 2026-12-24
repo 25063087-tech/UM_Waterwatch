@@ -90,6 +90,8 @@ The app and `firestore.rules` must match. Someone with access to the Firebase pr
 firebase deploy --only firestore:rules,firestore:indexes --project <project id>
 ```
 
+Report photos also need the [signing key](tools/drive-photos/README.md#the-signing-key). Without it the rules refuse every new photo link; reports still save.
+
 ## Roles and the first admin
 
 A person's role is the `role` field of `users/{uid}`: `member`, `steward` or `admin`. Admins change other people's roles in the app (Me, Manage roles). The rules refuse everyone else, and nobody can change their own.

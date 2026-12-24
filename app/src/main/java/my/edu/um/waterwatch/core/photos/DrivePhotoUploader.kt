@@ -80,10 +80,8 @@ internal fun parseReply(text: String): UploadReply {
     val line = text.trim()
     val link = line.removePrefix("OK ")
     return when {
-        line.startsWith("OK ") && link.startsWith(DRIVE_LINK) && link.none(Char::isWhitespace) -> UploadReply.Saved(link)
+        line.startsWith("OK ") && isSignedPhotoLink(link) -> UploadReply.Saved(link)
         line.startsWith("NO ") -> UploadReply.Refused
         else -> UploadReply.TryLater
     }
 }
-
-private const val DRIVE_LINK = "https://drive.google.com/"

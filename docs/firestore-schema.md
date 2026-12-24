@@ -116,7 +116,7 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 | smell | `none` \| `earthy` \| `sewage` \| `chemical` | R | What kind of smell |
 | litter | `none` \| `some` \| `alot` | R | |
 | film, algae, deadFish | boolean | | Missing reads as `false` |
-| photoUrl | string? | | Set when the queued upload finishes. The rules accept only the photo service's `drive.google.com/thumbnail` link, here and in the other collections |
+| photoUrl | string? | | Set when the queued upload finishes. The rules accept only a `drive.google.com/thumbnail` link that the photo service signed for this report, here and in the other collections. A new report always has `null` |
 | note | string? | | |
 | lat, lng | number | R | Device GPS when the observation was made |
 | distanceFromSiteM | number | R | Distance from lat/lng to the site |
@@ -129,6 +129,9 @@ Admins write the editable fields with `SiteCodec.encodeEditableFields()` and `Se
 
 ### `observationFlags/{observationId}_{reporterUid}`
 What members report about an observation, and the admins' decisions (FR6.2). The rules for it are deployed. Fields and rules: [fr6-firebase-changes.md](fr6-firebase-changes.md).
+
+### `photoService/signing`
+One field, `key` (string): the secret that signs photo links. Set by hand in the Firebase console, and no app user can read it. See [tools/drive-photos](../tools/drive-photos/README.md#the-signing-key).
 
 ### `sightings/{id}`
 | Field | Type | | Notes |

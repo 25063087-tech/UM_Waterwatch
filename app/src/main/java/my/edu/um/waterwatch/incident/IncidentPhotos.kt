@@ -5,17 +5,15 @@ import my.edu.um.waterwatch.core.model.Incident
 import my.edu.um.waterwatch.core.photos.PhotoRecord
 import my.edu.um.waterwatch.core.photos.PhotoStore
 import my.edu.um.waterwatch.core.photos.PhotoUploadQueue
+import my.edu.um.waterwatch.core.photos.isDriveThumbnailLink
 import javax.inject.Inject
 
 // WorkManagerPhotoUploadQueue uses one job per collection and report.
 internal fun photoJob(id: String) = "photo-${PhotoRecord.INCIDENT.collection}-$id"
 
-// Accept the thumbnail format returned by tools/drive-photos/Code.gs.
 // A remote document must never make the app read a local file.
-private val driveThumbnail = Regex("""https://drive\.google\.com/thumbnail\?id=[A-Za-z0-9_-]+(?:&sz=w[0-9]+)?""")
-
 internal fun Incident.displayPhotoUrl(uid: String?): String? = photoUrl?.takeIf { url ->
-    if (uid == null) demo && url.startsWith("content://") else driveThumbnail.matches(url)
+    if (uid == null) demo && url.startsWith("content://") else isDriveThumbnailLink(url)
 }
 
 internal class IncidentPhotos @Inject constructor(
