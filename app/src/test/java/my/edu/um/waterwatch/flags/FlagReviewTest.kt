@@ -109,8 +109,10 @@ class FlagReviewTest {
     }
 
     @Test
-    fun `only a web photo is shown`() {
-        assertEquals("https://x/1", observation.copy(photoUrl = "https://x/1").toHistoryItem("Jetty").photoUri)
+    fun `only a photo service link is shown`() {
+        val link = "https://drive.google.com/thumbnail?id=abc_1-2&sz=w1600"
+        assertEquals(link, observation.copy(photoUrl = link).toHistoryItem("Jetty").photoUri)
+        assertNull(observation.copy(photoUrl = "https://example.com/1.jpg").toHistoryItem("Jetty").photoUri)
         assertNull(observation.copy(photoUrl = "file:///data/secret").toHistoryItem("Jetty").photoUri)
     }
 }
