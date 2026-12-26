@@ -67,10 +67,17 @@ service cloud.firestore {
       return value == null || (value is string && value.size() <= maxLength);
     }
 
-    // Exact thumbnail format returned by tools/drive-photos/Code.gs.
-    function isPhotoLink(value) {
-      return value is string && value.size() <= 2048
-        && value.matches('https://drive[.]google[.]com/thumbnail[?]id=[A-Za-z0-9_-]+&sz=w1600');
+    // A link that the photo service (tools/drive-photos/Code.gs) made for this report. It ends
+    // in a signature that needs the secret key in photoService/signing, so a member cannot
+    // make one up, or reuse the link of another report. Keep the signed text the same there.
+    // lower(): the case that toHexString() returns is not documented.
+    function isSignedPhotoLink(value, report) {
+      let key = get(/databases/$(database)/documents/photoService/signing).data.key;
+      let link = value.split('#')[0];
+      let signed = key + '\n' + report + '\n' + link + '\n' + key;
+      return value.matches('https://drive[.]google[.]com/thumbnail[?]id=[A-Za-z0-9_-]+&sz=w1600#[0-9a-f]{64}')
+        && key.size() >= 32
+        && value == link + '#' + hashing.sha256(signed).toHexString().lower();
     }
 
     function isPosition(lat, lng) {
@@ -101,13 +108,22 @@ service cloud.firestore {
       return siteId is string && exists(/databases/$(database)/documents/sites/$(siteId));
     }
 
-    // The owner may attach the photo once its queued upload finishes.
-    function isOwnerAddingPhoto(ownerField) {
+    // The owner may attach the photo once its queued upload finishes. [report] is its path,
+    // for example 'observations/' + its id.
+    function isOwnerAddingPhoto(ownerField, report) {
       return isMember()
         && resource.data[ownerField] == myUid()
         && resource.data.photoUrl == null
         && changedKeys().hasOnly(['photoUrl'])
-        && isPhotoLink(incoming().photoUrl);
+        && isSignedPhotoLink(incoming().photoUrl, report);
+    }
+
+    // ---------- photoService/signing ----------
+
+    // The key that signs photo links. Set in the Firebase console (tools/drive-photos/README.md).
+    // Anyone who can read it can make up photo links, so no user can, not even an admin.
+    match /photoService/{docId} {
+      allow read, write: if false;
     }
 
     // ---------- users/{uid} ----------
@@ -206,7 +222,7 @@ service cloud.firestore {
         && d.smell in ['none', 'earthy', 'sewage', 'chemical']
         && d.litter in ['none', 'some', 'alot']
         && d.film is bool && d.algae is bool && d.deadFish is bool
-        && (d.photoUrl == null || isPhotoLink(d.photoUrl))
+        && d.photoUrl == null  // Added after the upload.
         && isOptionalString(d.note, 1000)
         && isPosition(d.lat, d.lng)
         && d.distanceFromSiteM is number && d.distanceFromSiteM >= 0
@@ -224,7 +240,7 @@ service cloud.firestore {
       // an update, which is refused, so a record can never be silently rewritten.
       allow create: if isMember() && isValidNewObservation();
 
-      allow update: if isOwnerAddingPhoto('uid')
+      allow update: if isOwnerAddingPhoto('uid', 'observations/' + observationId)
         // FR6.2: admins flag; flagged observations leave conditions and charts.
         || (isAdmin()
           && changedKeys().hasOnly(['flagged', 'flagReason'])
@@ -297,14 +313,14 @@ service cloud.firestore {
         && siteExists(incoming().siteId)
         && incoming().species in ['bird', 'fish', 'turtle', 'frog', 'lizard', 'snake', 'insect', 'mammal', 'other']
         && incoming().count is int && incoming().count >= 1 && incoming().count <= 9999
-        && (incoming().photoUrl == null || isPhotoLink(incoming().photoUrl))
+        && incoming().photoUrl == null  // Added after the upload.
         // Both or neither.
         && ((incoming().lat == null && incoming().lng == null)
           || isPosition(incoming().lat, incoming().lng))
         && isDeviceTime(incoming().deviceTime)
         && isNewRecord();
 
-      allow update: if isOwnerAddingPhoto('uid');
+      allow update: if isOwnerAddingPhoto('uid', 'sightings/' + sightingId);
       allow delete: if false;
     }
 
@@ -337,7 +353,7 @@ service cloud.firestore {
           'blocked_trash_trap', 'dead_fish', 'animal_release', 'other']
         && isPosition(d.lat, d.lng)
         && (d.siteId == null || siteExists(d.siteId))
-        && (d.photoUrl == null || isPhotoLink(d.photoUrl))
+        && d.photoUrl == null  // Added after the upload.
         && d.description is string && d.description.size() <= 2000
         && d.reporterUid == myUid()
         // TC-04: a new report always starts as New, unassigned.
@@ -381,7 +397,7 @@ service cloud.firestore {
       // Schema decision 5: members see only their own reports.
       allow read: if (isMember() && resource.data.reporterUid == myUid()) || isAdmin();
       allow create: if isMember() && isValidNewIncident();
-      allow update: if isOwnerAddingPhoto('reporterUid')
+      allow update: if isOwnerAddingPhoto('reporterUid', 'incidents/' + incidentId)
         || (isAdmin() && isValidStatusChange());
       allow delete: if false;
     }

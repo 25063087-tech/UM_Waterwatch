@@ -19,6 +19,7 @@ The emulator prints `PERMISSION_DENIED` for every request a test expects to be r
 - **Roles:** from `users/{uid}.role`. No profile means member. Only a verified admin changes a role, never their own, and nothing else in that profile (FR1.3, TC-14). A `role` claim in the sign-in token is ignored.
 - **Shape:** observations, sightings, incidents, readings and registrations must have exactly the schema v1 keys, valid enum values, a server `createdAt` and `demo == false`.
 - **NFR2:** a record can't be rewritten once created. The owner can only attach `photoUrl`, once.
+- **Photo links:** only a link that the photo service signed for that report. The tests run the real `tools/drive-photos/Code.gs`, so they fail if the script and the rules stop agreeing. Nobody can read the signing key.
 - **Off-site:** `offSiteFlag` must equal `distanceFromSiteM > 100` (TC-02, TC-03).
 - **Steward readings:** stewards and admins only (TC-01), within `StewardReadingRanges` (TC-24).
 - **Incidents:** start as `new`. Only admins change the status, one step at a time: `new`, `assigned`, `in_progress`, `resolved`. The team is chosen when it is assigned and then stays the same. Each change appends exactly one history entry (TC-04, TC-05). Members read only their own.

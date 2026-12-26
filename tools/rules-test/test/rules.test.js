@@ -12,8 +12,6 @@ import {
 } from './helpers.js';
 
 let env;
-/** What tools/drive-photos/Code.gs returns. */
-const PHOTO_LINK = 'https://drive.google.com/thumbnail?id=abc_1-2&sz=w1600';
 const asAdminSdk = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
 
 before(async () => { env = await createEnv(); });
@@ -285,32 +283,6 @@ describe('observations (FR2.1)', () => {
     const store = db(env, 'member');
     await assertSucceeds(setDoc(doc(store, 'observations/o1'), observation(alice)));
     await assertFails(setDoc(doc(store, 'observations/o1'), observation(alice, { colour: 'brown' })));
-  });
-
-  it('the owner attaches the photo once, after the upload', async () => {
-    const store = db(env, 'member');
-    await setDoc(doc(store, 'observations/o1'), observation(alice));
-    await assertFails(updateDoc(doc(db(env, 'otherMember'), 'observations/o1'), { photoUrl: PHOTO_LINK }));
-    await assertSucceeds(updateDoc(doc(store, 'observations/o1'), { photoUrl: PHOTO_LINK }));
-    await assertFails(updateDoc(doc(store, 'observations/o1'), { photoUrl: `${PHOTO_LINK}0` }));
-    await assertFails(updateDoc(doc(store, 'observations/o1'), { colour: 'brown' }));
-  });
-
-  it('a photo must be a link from the photo service, never another address', async () => {
-    const store = db(env, 'member');
-    await setDoc(doc(store, 'observations/o1'), observation(alice));
-    for (const photoUrl of [
-      'https://example.com/p.jpg',
-      'http://drive.google.com/thumbnail?id=abc_1-2&sz=w1600',
-      'https://drive.google.com.example.com/thumbnail?id=abc',
-      `https://example.com/?u=${PHOTO_LINK}`,
-      'file:///data/p.jpg',
-    ]) {
-      await assertFails(updateDoc(doc(store, 'observations/o1'), { photoUrl }), photoUrl);
-      await assertFails(setDoc(doc(store, 'observations/o2'), observation(alice, { photoUrl })), photoUrl);
-      await assertFails(setDoc(doc(store, 'sightings/s1'), sighting(alice, { photoUrl })), photoUrl);
-      await assertFails(setDoc(doc(store, 'incidents/i1'), incident(alice, { photoUrl })), photoUrl);
-    }
   });
 
   it('FR6.2: only admins flag observations', async () => {

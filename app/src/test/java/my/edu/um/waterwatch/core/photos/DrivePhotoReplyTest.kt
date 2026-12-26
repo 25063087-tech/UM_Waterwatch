@@ -9,7 +9,7 @@ import org.junit.Test
 class DrivePhotoReplyTest {
     @Test
     fun aSavedPhoto_givesItsLink() {
-        val link = "https://drive.google.com/thumbnail?id=abc_123&sz=w1600"
+        val link = "https://drive.google.com/thumbnail?id=abc_123&sz=w1600#" + "0a".repeat(32)
         assertEquals(UploadReply.Saved(link), parseReply("OK $link\n"))
     }
 
@@ -18,6 +18,12 @@ class DrivePhotoReplyTest {
         assertEquals(UploadReply.TryLater, parseReply("OK https://example.com/photo.jpg"))
         assertEquals(UploadReply.TryLater, parseReply("OK http://drive.google.com/x"))
         assertEquals(UploadReply.TryLater, parseReply("OK "))
+    }
+
+    @Test
+    fun aLinkWithoutASignature_isTriedAgain() {
+        // An older version of the script. The rules would refuse its link.
+        assertEquals(UploadReply.TryLater, parseReply("OK https://drive.google.com/thumbnail?id=abc_123&sz=w1600"))
     }
 
     @Test

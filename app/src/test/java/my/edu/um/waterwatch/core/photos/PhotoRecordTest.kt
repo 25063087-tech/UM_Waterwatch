@@ -29,7 +29,7 @@ class PhotoRecordTest {
     fun theSecurityRules_letEachOwnerAddThePhoto() {
         PhotoRecord.entries.forEach { record ->
             val block = rules.substringAfter("match /${record.collection}/{").substringBefore("allow delete")
-            assertTrue(record.name, "isOwnerAddingPhoto('${record.ownerField}')" in block)
+            assertTrue(record.name, "isOwnerAddingPhoto('${record.ownerField}', '${record.collection}/' + " in block)
         }
     }
 

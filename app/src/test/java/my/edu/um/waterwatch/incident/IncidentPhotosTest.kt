@@ -116,7 +116,9 @@ class IncidentPhotosTest {
     @Test
     fun acceptsOnlyDriveThumbnailsForSignedInUsersAndLocalPickerImagesForDemo() {
         val drive = "https://drive.google.com/thumbnail?id=abc_12-3&sz=w1600"
+        val signed = drive + "#" + "0a".repeat(32)
         assertEquals(drive, report.copy(photoUrl = drive).displayPhotoUrl("owner"))
+        assertEquals(signed, report.copy(photoUrl = signed).displayPhotoUrl("owner"))
         for (url in listOf(picker, kept, drive.replace(".com/", ".com.example.org/"), "$drive#extra")) {
             assertNull(report.copy(photoUrl = url, demo = true).displayPhotoUrl("owner"))
         }
